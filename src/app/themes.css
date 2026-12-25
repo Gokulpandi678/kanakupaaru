@@ -1,0 +1,132 @@
+/* Complete UI styles, picked in Settings. Deliberately unlayered so they win over utilities.
+   "modern" is the default and lives in globals.css. */
+
+:root {
+  --hero-from: oklch(0.45 0.2 var(--accent-hue));
+  --hero-to: oklch(0.3 0.14 calc(var(--accent-hue) + 40));
+}
+
+/* ───────── Professional: corporate, flat, sharp ───────── */
+html[data-style='professional'] {
+  --font-app: var(--font-plex), 'Segoe UI', sans-serif;
+  --radius: 0.25rem;
+  --background: #eef1f5; --card: #ffffff; --popover: #ffffff;
+  --foreground: #0f1c2e; --card-foreground: #0f1c2e; --popover-foreground: #0f1c2e;
+  --primary: #1d5fbf; --primary-foreground: #ffffff;
+  --accent: #e3edfb; --accent-foreground: #12427f;
+  --muted: #eef1f5; --muted-foreground: #526175;
+  --border: #d4dae3; --input: #c3ccd8; --ring: #1d5fbf;
+  --hero-from: #12284b; --hero-to: #1b3a6b;
+}
+html.dark[data-style='professional'] {
+  --background: #0c1420; --card: #131e2e; --popover: #172437;
+  --foreground: #e6ecf5; --card-foreground: #e6ecf5; --popover-foreground: #e6ecf5;
+  --primary: #6ea8fe; --primary-foreground: #0c1420;
+  --accent: #1c3052; --accent-foreground: #cfe0ff;
+  --muted: #1a2739; --muted-foreground: #9aabc2;
+  --border: #25344b; --input: #30415c; --ring: #6ea8fe;
+}
+html[data-style='professional'] [data-ui='sidebar'] {
+  --card: #12284b; --foreground: #ffffff; --muted: #1d3864; --muted-foreground: #b6c6e0;
+  --accent: #27497f; --accent-foreground: #ffffff; --border: #27497f;
+  color: #ffffff;
+}
+html[data-style='professional'] [data-ui='panel'] h2 {
+  font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted-foreground);
+}
+html[data-style='professional'] :is([data-ui='chip'], [data-ui='btn']) { border-radius: 0.25rem; }
+
+/* ───────── Legacy: classic desktop software with bevels and title bars ───────── */
+html[data-style='legacy'] {
+  --font-app: Tahoma, 'MS Sans Serif', Verdana, sans-serif;
+  --radius: 0rem;
+  --background: #008080; --card: #d4d0c8; --popover: #d4d0c8;
+  --foreground: #000000; --card-foreground: #000000; --popover-foreground: #000000;
+  --primary: #000080; --primary-foreground: #ffffff;
+  --accent: #b5c7e8; --accent-foreground: #000050;
+  --muted: #c3bfb6; --muted-foreground: #2f2f2f;
+  --border: #808080; --input: #808080; --ring: #000080;
+  --positive: #005a00; --negative: #990000; --info: #003c99; --due: #6b4200;
+  --hero-from: #000080; --hero-to: #1084d0;
+  --bevel-light: #ffffff; --bevel-dark: #404040;
+}
+html.dark[data-style='legacy'] {
+  --background: #0d2b2b; --card: #3a3a3a; --popover: #3a3a3a;
+  --foreground: #f0f0f0; --card-foreground: #f0f0f0; --popover-foreground: #f0f0f0;
+  --primary: #8ab4ff; --primary-foreground: #00102e;
+  --accent: #27406b; --accent-foreground: #e4edff;
+  --muted: #2e2e2e; --muted-foreground: #c4c4c4;
+  --border: #6a6a6a; --input: #6a6a6a; --ring: #8ab4ff;
+  --positive: #7ee08a; --negative: #ff9a9a; --info: #9cc4ff; --due: #ffd27a;
+  --bevel-light: #777777; --bevel-dark: #000000;
+}
+/* the page header sits on the teal desktop, so it gets a window surface of its own */
+html[data-style='legacy'] [data-ui='appbar'] { background: var(--card); }
+html[data-style='legacy'] :is([data-ui='panel'], [data-ui='sheet'], [data-ui='btn'], [data-ui='chip'], [data-ui='appbar'], [data-ui='tabbar'], [data-ui='sidebar']) {
+  border-radius: 0; border: 2px solid; border-color: var(--bevel-light) var(--bevel-dark) var(--bevel-dark) var(--bevel-light);
+}
+html[data-style='legacy'] :is([data-ui='btn'], [data-ui='chip']):not([data-variant='primary']) { background: var(--card); color: var(--foreground); }
+html[data-style='legacy'] :is([data-ui='btn']:active, [data-ui='chip'][aria-pressed='true']) {
+  border-color: var(--bevel-dark) var(--bevel-light) var(--bevel-light) var(--bevel-dark); background: var(--muted);
+}
+html[data-style='legacy'] .field {
+  border-radius: 0; border: 2px solid; border-color: var(--bevel-dark) var(--bevel-light) var(--bevel-light) var(--bevel-dark);
+}
+html[data-style='legacy'] [data-ui='panel'] > div:first-child:has(> h2) {
+  margin: -0.45rem -0.6rem 0.5rem; padding: 0.2rem 0.5rem; background: linear-gradient(90deg, #000080, #1084d0); color: #ffffff;
+}
+html[data-style='legacy'] [data-ui='panel'] > div:first-child:has(> h2) :is(a, span) { color: #ffffff; }
+html[data-style='legacy'] .rounded-full:not([role='meter'] *) { border-radius: 0; }
+
+/* ───────── Vintage: paper ledger, serif type, ink ───────── */
+html[data-style='vintage'] {
+  --font-app: var(--font-serif), Georgia, serif;
+  --radius: 0.15rem;
+  --background: #efe3c8; --card: #f8f0da; --popover: #f8f0da;
+  --foreground: #2f2418; --card-foreground: #2f2418; --popover-foreground: #2f2418;
+  --primary: #7b2d26; --primary-foreground: #fbf3df;
+  --accent: #e8d5ab; --accent-foreground: #5a1f1a;
+  --muted: #eaddbd; --muted-foreground: #6b5a43;
+  --border: #b9a37a; --input: #a88f63; --ring: #7b2d26;
+  --positive: #2f5d34; --negative: #8c2318; --info: #274c6b; --due: #7a4e0c;
+  --hero-from: #5a1f1a; --hero-to: #3b2a1a;
+}
+html.dark[data-style='vintage'] {
+  --background: #1c1610; --card: #272017; --popover: #2b2319;
+  --foreground: #eadfc4; --card-foreground: #eadfc4; --popover-foreground: #eadfc4;
+  --primary: #d9a05b; --primary-foreground: #1c1610;
+  --accent: #46351f; --accent-foreground: #f3ddae;
+  --muted: #332a1e; --muted-foreground: #b9a887;
+  --border: #5c4b32; --input: #6d593b; --ring: #d9a05b;
+  --positive: #9fc48f; --negative: #e59a86; --info: #9dbdd9; --due: #e3bb6c;
+}
+/* ruled ledger paper */
+html[data-style='vintage'] body {
+  background-image: repeating-linear-gradient(to bottom, transparent 0 27px, color-mix(in oklab, var(--border) 35%, transparent) 27px 28px);
+}
+html[data-style='vintage'] [data-ui='panel'] { border: 3px double var(--border); box-shadow: 2px 3px 0 color-mix(in oklab, var(--foreground) 12%, transparent); }
+html[data-style='vintage'] [data-ui='panel'] h2 { font-style: italic; border-bottom: 1px solid var(--border); }
+html[data-style='vintage'] :is([data-ui='chip'], [data-ui='btn']) { border-radius: 0.15rem; }
+html[data-style='vintage'] h1 { font-style: italic; }
+
+/* ───────── Minimal: monochrome, hairlines, no boxes ───────── */
+html[data-style='minimal'] {
+  --radius: 0.4rem;
+  --background: #ffffff; --card: #ffffff; --popover: #ffffff;
+  --foreground: #111111; --card-foreground: #111111; --popover-foreground: #111111;
+  --primary: #111111; --primary-foreground: #ffffff;
+  --accent: #efefef; --accent-foreground: #111111;
+  --muted: #f5f5f5; --muted-foreground: #666666;
+  --border: #e6e6e6; --input: #d4d4d4; --ring: #111111;
+  --hero-from: #111111; --hero-to: #111111;
+}
+html.dark[data-style='minimal'] {
+  --background: #0a0a0a; --card: #0a0a0a; --popover: #141414;
+  --foreground: #f2f2f2; --card-foreground: #f2f2f2; --popover-foreground: #f2f2f2;
+  --primary: #f2f2f2; --primary-foreground: #0a0a0a;
+  --accent: #222222; --accent-foreground: #ffffff;
+  --muted: #171717; --muted-foreground: #9a9a9a;
+  --border: #262626; --input: #333333; --ring: #f2f2f2;
+  --hero-from: #1f1f1f; --hero-to: #1f1f1f;
+}
+html[data-style='minimal'] section[data-ui='panel'] { border-width: 1px 0 0; border-radius: 0; padding-inline: 0.25rem; }
