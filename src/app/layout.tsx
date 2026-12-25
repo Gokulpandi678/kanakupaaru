@@ -13,9 +13,9 @@ const serif = Libre_Baskerville({ subsets: ['latin'], weight: ['400', '700'], va
 const restoreLook = `try{var s=JSON.parse(localStorage.getItem('money-prefs')).state,d=document.documentElement.dataset;if(s.style)d.style=s.style;if(s.accent)d.accent=s.accent}catch(e){}`
 
 export const metadata: Metadata = {
-  title: 'Money Tracker',
+  title: 'Kanakupaaru',
   description: 'Personal finance tracker',
-  appleWebApp: { capable: true, title: 'Money', statusBarStyle: 'default' },
+  appleWebApp: { capable: true, title: 'Kanakupaaru', statusBarStyle: 'default' },
 }
 
 export const viewport: Viewport = {

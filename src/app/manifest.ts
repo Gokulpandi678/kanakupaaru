@@ -2,8 +2,8 @@ import type { MetadataRoute } from 'next'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Money Tracker',
-    short_name: 'Money',
+    name: 'Kanakupaaru',
+    short_name: 'Kanakupaaru',
     start_url: '/dashboard',
     display: 'standalone',
     background_color: '#f6f6fa',

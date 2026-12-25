@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useQueryClient } from '@tanstack/react-query'
-import { BarChart3, Bell, Eye, EyeOff, Home, List, LogOut, Menu, Plus, Settings, Tag, Users, Wallet } from 'lucide-react'
+import { BarChart3, Bell, Eye, EyeOff, Home, List, LogOut, Menu, Plus, Settings, Tag, Users, Wallet, IndianRupee } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { ACCENTS, useFresh, usePrefs, useQuickAdd } from '@/lib/prefs'
 import { cn } from '@/lib/utils'
@@ -73,18 +73,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [open])
 
   const privacy = (
-    <button type="button" onClick={() => set({ hideAmounts: !hideAmounts })} aria-label={hideAmounts ? 'Show amounts' : 'Hide amounts'} title={hideAmounts ? 'Show amounts' : 'Hide amounts'} className="rounded-full p-2 text-muted-foreground hover:bg-muted">
+    <button type="button" onClick={() => set({ hideAmounts: !hideAmounts })} aria-label={hideAmounts ? 'Show amounts' : 'Hide amounts'} title={hideAmounts ? 'Show amounts' : 'Hide amounts'} className="rounded-full p-1 text-muted-foreground hover:bg-muted">
       {hideAmounts ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
     </button>
   )
 
   return (
     <div className="flex h-dvh overflow-hidden">
-      <aside data-ui="sidebar" className="hidden w-52 shrink-0 flex-col border-r bg-card p-2.5 md:flex">
-        <div className="mb-3 flex items-center gap-2 px-1">
-          <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground"><Wallet className="size-5" /></span>
-          <span className="text-lg font-extrabold">Money</span>
-          <span className="ml-auto flex"><NotificationBell />{privacy}</span>
+      <aside data-ui="sidebar" className="hidden w-60 shrink-0 flex-col border-r bg-card p-2.5 md:flex">
+        <div className="mb-3 flex items-center gap-1.5">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><IndianRupee className="size-5" /></span>
+          <span className="min-w-0 truncate text-sm font-extrabold">Kanakupaaru</span>
+          <span className="ml-auto flex"><NotificationBell className="p-1" />{privacy}</span>
         </div>
         <Btn className="mb-2 w-full" onClick={() => open()}>
           <Plus /> Add entry <kbd className="ml-auto rounded bg-black/15 px-1.5 text-xs">N</kbd>
