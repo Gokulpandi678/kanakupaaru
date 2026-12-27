@@ -4,7 +4,8 @@ import Link from 'next/link'
 import { useTheme } from 'next-themes'
 import { ArrowDown, ArrowUp, Check, Download, LogOut, Tag } from 'lucide-react'
 import { useSignOut } from '@/components/money/app-shell'
-import { Btn, Page, Panel, Segmented } from '@/components/money/kit'
+import { Btn, Page, Panel, Segmented, Confirm } from '@/components/money/kit'
+import { ExportReport } from '@/components/money/export-report'
 import { Switch } from '@/components/ui/switch'
 import { toast } from '@/components/ui/toast'
 import { ACCENTS, STYLES, usePrefs, WIDGETS } from '@/lib/prefs'
@@ -92,7 +93,10 @@ export default function SettingsPage() {
         <div className="flex flex-wrap gap-2">
           <Link href="/categories"><Btn variant="soft"><Tag />Categories</Btn></Link>
           <Btn variant="soft" disabled={loading || entries.length === 0} onClick={exportCsv}><Download />Export CSV</Btn>
-          <Btn variant="danger" onClick={signOut}><LogOut />Sign out</Btn>
+          <ExportReport />
+          <Confirm title="Sign out?" message="You will need to sign in again to see your money." action="Sign out" onConfirm={signOut}>
+            {ask => <Btn variant="danger" onClick={ask}><LogOut />Sign out</Btn>}
+          </Confirm>
         </div>
       </Panel>
       </div>

@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Plus, Users } from 'lucide-react'
-import { check, createEntry, currentUserId, splitShares, type NewEntry } from '@/lib/money'
+import { check, createEntry, currentUserId, splitShares, updateEntry, type NewEntry } from '@/lib/money'
 import { createClient } from '@/lib/supabase/client'
 import { useFormat, useMoney, useWrite } from '@/lib/use-money'
 import { usePrefs, type EntryDraft, type EntryKind } from '@/lib/prefs'
@@ -15,7 +15,15 @@ import Link from 'next/link'
 const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return localISO(d) }
 
 export function EntryForm({ draft, onDone }: { draft: EntryDraft; onDone: () => void }) {
-  const { accounts, categories, people, data, loading } = useMoney()
+  const money = useMoney()
+  const { data, loading } = money
+  const editing = draft.edit
+  // An edited entry may use something archived since: keep it pickable so saving does not move the money
+  const used = <T extends { id: number; archived: boolean }>(active: T[], all: T[], ids: (number | null | undefined)[]) =>
+    editing ? [...active, ...all.filter(x => x.archived && ids.includes(x.id))] : active
+  const accounts = used(money.accounts, data.accounts, [draft.accountId, draft.toAccountId])
+  const categories = used(money.categories, data.categories, [draft.categoryId])
+  const people = used(money.people, data.people, [draft.personId, ...(draft.splitWith ?? [])])
   const { lastAccountId, set } = usePrefs()
   const emoji = useCategoryEmoji()
   const qc = useQueryClient()
@@ -27,14 +35,14 @@ export function EntryForm({ draft, onDone }: { draft: EntryDraft; onDone: () => 
   const [remindOn, setRemindOn] = useState('')
   const [amount, setAmount] = useState(draft.amount ?? '')
   const [note, setNote] = useState(draft.note ?? '')
-  const [date, setDate] = useState(todayISO())
+  const [date, setDate] = useState(draft.date ?? todayISO())
   const [pickedAccount, setAccount] = useState<number | null>(draft.accountId ?? null)
   const [pickedTo, setTo] = useState<number | null>(draft.toAccountId ?? null)
   const [categoryId, setCategory] = useState<number | null>(draft.categoryId ?? null)
-  const [splitting, setSplitting] = useState(false)
-  const [splitWith, setSplitWith] = useState<number[]>([])
-  const [splitMode, setSplitMode] = useState<'equal' | 'exact'>('equal')
-  const [typed, setTyped] = useState<Record<number, string>>({}) // custom shares; key 0 is you
+  const [splitting, setSplitting] = useState(!!draft.splitWith?.length)
+  const [splitWith, setSplitWith] = useState<number[]>(draft.splitWith ?? [])
+  const [splitMode, setSplitMode] = useState<'equal' | 'exact'>(draft.splitMode ?? 'equal')
+  const [typed, setTyped] = useState<Record<number, string>>(draft.typed ?? {}) // custom shares; key 0 is you
   const [adding, setAdding] = useState<'category' | 'person' | null>(null)
   const [newName, setNewName] = useState('')
 
@@ -68,6 +76,12 @@ export function EntryForm({ draft, onDone }: { draft: EntryDraft; onDone: () => 
     })
   })
 
+  const update = useWrite((e: NewEntry) => updateEntry(editing!.id, e), () => {
+    toast.add({ type: 'success', title: 'Entry updated', description: fmt(paise) })
+    onDone()
+  })
+  const saving = save.isPending || update.isPending
+
   const quickCreate = useWrite(async (what: 'category' | 'person') => {
     const supabase = createClient()
     const user_id = await currentUserId()
@@ -95,12 +109,13 @@ export function EntryForm({ draft, onDone }: { draft: EntryDraft; onDone: () => 
   })
 
   function submit(another: boolean) {
-    if (!ready || save.isPending) return
+    if (!ready || saving) return
     const entry: NewEntry = kind === 'lend'
       ? { kind, date, amount: paise, note: note.trim(), accountId: accountId!, personId: personId!, direction }
       : kind === 'transfer'
       ? { kind, date, amount: paise, note: note.trim(), accountId: accountId!, toAccountId: toId! }
       : { kind, date, amount: paise, note: note.trim(), accountId: accountId!, categoryId, splitMode, shares: split.map(personId => ({ personId, amount: amounts.get(personId)! })) }
+    if (editing) return update.mutate(entry)
     set({ lastAccountId: accountId })
     save.mutate(entry, {
       onSuccess: () => {
@@ -146,7 +161,8 @@ export function EntryForm({ draft, onDone }: { draft: EntryDraft; onDone: () => 
 
   return (
     <form className="space-y-3" onSubmit={e => { e.preventDefault(); submit(false) }}>
-      <Segmented value={kind} onChange={k => { setKind(k); setCategory(null) }} options={[{ value: 'expense', label: 'Expense' }, { value: 'income', label: 'Income' }, { value: 'transfer', label: 'Transfer' }, { value: 'lend', label: 'Give / Take' }]} />
+      <Segmented value={kind} onChange={k => { setKind(k); setCategory(null) }} options={[{ value: 'expense' as const, label: 'Expense' }, { value: 'income' as const, label: 'Income' }, { value: 'transfer' as const, label: 'Transfer' }, { value: 'lend' as const, label: 'Give / Take' }]
+        .filter(o => !editing || (editing.source === 'transaction' ? o.value === 'expense' || o.value === 'income' : o.value === draft.kind))} />
 
       {kind === 'lend' && (
         <>
@@ -198,7 +214,7 @@ export function EntryForm({ draft, onDone }: { draft: EntryDraft; onDone: () => 
 
       <input aria-label="Note" value={note} onChange={e => setNote(e.target.value)} placeholder="Note (optional)" className="field" />
 
-      {kind === 'lend' && (
+      {kind === 'lend' && !editing && (
         <div className="flex items-center gap-2">
           <span className="text-sm font-semibold whitespace-nowrap">{direction === 'paid' ? 'Remind me to collect' : 'Remind me to return'}</span>
           <input type="date" aria-label="Reminder date (optional)" value={remindOn} min={todayISO()} onChange={e => setRemindOn(e.target.value)} className="field h-10! min-w-0 flex-1" />
@@ -246,8 +262,8 @@ export function EntryForm({ draft, onDone }: { draft: EntryDraft; onDone: () => 
       )}
 
       <div className="sticky bottom-0 flex gap-2 bg-popover pt-2">
-        <Btn variant="soft" disabled={!ready || save.isPending} onClick={() => submit(true)}>Save & add another</Btn>
-        <Btn type="submit" className="flex-1" disabled={!ready || save.isPending}>{save.isPending ? 'Saving…' : 'Save'}</Btn>
+        {!editing && <Btn variant="soft" disabled={!ready || saving} onClick={() => submit(true)}>Save & add another</Btn>}
+        <Btn type="submit" className="flex-1" disabled={!ready || saving}>{saving ? 'Saving…' : editing ? 'Save changes' : 'Save'}</Btn>
       </div>
     </form>
   )

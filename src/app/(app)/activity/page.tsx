@@ -1,9 +1,9 @@
 'use client'
 import { useState } from 'react'
-import { Copy, Search, Trash2 } from 'lucide-react'
+import { Copy, Pencil, Search, Trash2 } from 'lucide-react'
 import { Btn, Chip, Empty, Loading, LoadError, Modal, Page, Panel } from '@/components/money/kit'
 import { EntryRow, EntryTable, useCategoryEmoji } from '@/components/money/shared'
-import { deleteEntry, type Entry } from '@/lib/money'
+import { deleteEntry, editDraft, type Entry } from '@/lib/money'
 import { useQuickAdd } from '@/lib/prefs'
 import { useFormat, useMoney, useWrite } from '@/lib/use-money'
 import { monthISO, todayISO } from '@/lib/utils'
@@ -26,6 +26,8 @@ export default function ActivityPage() {
   const remove = useWrite((e: Entry) => deleteEntry(e.source, e.id), () => setRemoving(null))
 
   const repeat = (e: Entry) => open({ kind: e.kind as 'expense', amount: String(e.amount / 100), note: e.note, accountId: e.accountId ?? undefined, toAccountId: e.toAccountId ?? undefined, categoryId: e.categoryId })
+
+  const edit = (e: Entry) => { const draft = editDraft(data, e); if (draft) open(draft) }
 
   if (loading) return <Loading />
   if (error) return <LoadError error={error} />
@@ -71,6 +73,7 @@ export default function ActivityPage() {
           <EntryTable entries={list.slice(0, limit)} categories={byId} emoji={emoji} actions={e => (
             <>
               {e.kind !== 'settlement' && <button type="button" aria-label={`Repeat ${e.title}`} title="Repeat" className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground" onClick={() => repeat(e)}><Copy className="size-4" /></button>}
+              {editDraft(data, e) && <button type="button" aria-label={`Edit ${e.title}`} title="Edit" className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground" onClick={() => edit(e)}><Pencil className="size-4" /></button>}
               <button type="button" aria-label={`Delete ${e.title}`} title="Delete" className="rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => setRemoving(e)}><Trash2 className="size-4" /></button>
             </>
           )} />
@@ -97,6 +100,7 @@ export default function ActivityPage() {
         <p className="mb-4 text-sm text-muted-foreground">{selected && `${dayLabel(selected.date)} · ${selected.subtitle}`}</p>
         <div className="flex gap-2">
           {selected?.kind !== 'settlement' && <Btn variant="soft" className="flex-1" onClick={() => { repeat(selected!); setSelected(null) }}><Copy />Repeat</Btn>}
+          {selected && editDraft(data, selected) && <Btn variant="soft" className="flex-1" onClick={() => { edit(selected); setSelected(null) }}><Pencil />Edit</Btn>}
           <Btn variant="danger" className="flex-1" onClick={() => { setRemoving(selected); setSelected(null) }}><Trash2 />Delete</Btn>
         </div>
       </Modal>

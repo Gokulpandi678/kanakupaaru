@@ -83,6 +83,12 @@ export interface EntryDraft {
   categoryId?: number | null
   personId?: number
   direction?: 'paid' | 'received' // for kind 'lend': I gave / I got
+  // Set when changing a saved entry instead of adding one
+  edit?: { source: 'transaction' | 'transfer' | 'settlement'; id: number }
+  date?: string
+  splitWith?: number[]
+  splitMode?: 'equal' | 'exact'
+  typed?: Record<number, string> // custom shares; key 0 is you
 }
 
 export const useQuickAdd = create<{

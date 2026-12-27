@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { ArrowLeftRight, Pencil, Plus } from 'lucide-react'
-import { Btn, Chip, Empty, Field, Loading, LoadError, Modal, Page, Panel, Tile } from '@/components/money/kit'
+import { Btn, Chip, Empty, Field, Loading, LoadError, Modal, Page, Panel, Tile, Confirm } from '@/components/money/kit'
 import { ACCOUNT_TYPES, AccountIcon, EntryRow, EntryTable, useCategoryEmoji } from '@/components/money/shared'
 import { check, currentUserId } from '@/lib/money'
 import { createClient } from '@/lib/supabase/client'
@@ -86,7 +86,11 @@ function AccountForm({ account, onDone }: { account: Account | null; onDone: () 
       <Field label="Name"><input autoFocus value={name} onChange={e => setName(e.target.value)} placeholder="e.g. HDFC Savings" className="field" /></Field>
       <Field label={account ? 'Opening balance (₹)' : 'Money in it today (₹)'}><input inputMode="decimal" value={opening} onChange={e => setOpening(e.target.value)} placeholder="0" className="field tnum" /></Field>
       <Btn type="submit" className="w-full" disabled={!name.trim() || save.isPending}>{save.isPending ? 'Saving…' : 'Save'}</Btn>
-      {account && <Btn variant="danger" className="w-full" disabled={save.isPending} onClick={() => save.mutate(true)}>Archive account</Btn>}
+      {account && (
+        <Confirm title="Archive account?" message="It will be hidden from your accounts. Past entries are kept." action="Archive" onConfirm={() => save.mutate(true)}>
+          {ask => <Btn variant="danger" className="w-full" disabled={save.isPending} onClick={ask}>Archive account</Btn>}
+        </Confirm>
+      )}
     </form>
   )
 }

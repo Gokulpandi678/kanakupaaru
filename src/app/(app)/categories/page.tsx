@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
-import { Btn, Chip, Empty, Field, Loading, LoadError, Modal, Page, Panel, Segmented, Tile } from '@/components/money/kit'
+import { Btn, Chip, Empty, Field, Loading, LoadError, Modal, Page, Panel, Segmented, Tile, Confirm } from '@/components/money/kit'
 import { EMOJI_CHOICES, guessEmoji, useCategoryEmoji } from '@/components/money/shared'
 import { check, currentUserId, monthSummary } from '@/lib/money'
 import { createClient } from '@/lib/supabase/client'
@@ -90,7 +90,11 @@ function CategoryForm({ category, kind, onDone }: { category: Category | null; k
       </div>
       <p className="text-xs text-muted-foreground">Icons are saved on this device.</p>
       <Btn type="submit" className="w-full" disabled={!name.trim() || save.isPending}>{save.isPending ? 'Saving…' : 'Save'}</Btn>
-      {category && <Btn variant="danger" className="w-full" disabled={save.isPending} onClick={() => save.mutate(true)}>Archive category</Btn>}
+      {category && (
+        <Confirm title="Archive category?" message="It will be hidden from your categories. Past entries are kept." action="Archive" onConfirm={() => save.mutate(true)}>
+          {ask => <Btn variant="danger" className="w-full" disabled={save.isPending} onClick={ask}>Archive category</Btn>}
+        </Confirm>
+      )}
     </form>
   )
 }

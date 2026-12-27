@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Loading, LoadError, Page, Panel } from '@/components/money/kit'
 import { CategoryBars, TrendChart } from '@/components/money/charts'
+import { ExportReport } from '@/components/money/export-report'
 import { EntryRow, useCategoryEmoji } from '@/components/money/shared'
 import { monthSummary } from '@/lib/money'
 import { useFormat, useMoney } from '@/lib/use-money'
@@ -43,6 +44,7 @@ export default function ReportsPage() {
   return (
     <Page title="Reports" subtitle={monthName(month, 'long')} action={
       <div className="flex gap-1">
+        <ExportReport end={month} />
         <button type="button" aria-label="Previous month" className={arrow} onClick={() => setOffset(offset - 1)}><ChevronLeft className="size-4" /></button>
         <button type="button" aria-label="Next month" className={arrow} disabled={offset === 0} onClick={() => setOffset(offset + 1)}><ChevronRight className="size-4" /></button>
       </div>

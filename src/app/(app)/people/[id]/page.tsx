@@ -3,7 +3,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { ArrowDownLeft, ArrowUpRight, Handshake } from 'lucide-react'
-import { Avatar, Btn, Empty, Loading, LoadError, Page, Panel } from '@/components/money/kit'
+import { Avatar, Btn, Empty, Loading, LoadError, Page, Panel, Confirm } from '@/components/money/kit'
 import { SettleModal, type SettleTarget } from '@/components/money/settle'
 import { check } from '@/lib/money'
 import { createClient } from '@/lib/supabase/client'
@@ -53,7 +53,11 @@ export default function PersonPage() {
           <Btn variant="soft" onClick={() => openEntry({ kind: 'lend', direction: 'paid', personId: id })}><ArrowUpRight />I gave</Btn>
           <Btn variant="soft" onClick={() => openEntry({ kind: 'lend', direction: 'received', personId: id })}><ArrowDownLeft />I got</Btn>
           {balance !== 0 && <Btn onClick={() => setSettling({ id, name: person.name, balance })}><Handshake />Settle up</Btn>}
-          {balance === 0 && <Btn variant="ghost" disabled={archive.isPending} onClick={() => archive.mutate()}>Archive person</Btn>}
+          {balance === 0 && (
+            <Confirm title="Archive person?" message={`${person.name} will be hidden from People. Past entries are kept.`} action="Archive" onConfirm={() => archive.mutate()}>
+              {ask => <Btn variant="ghost" disabled={archive.isPending} onClick={ask}>Archive person</Btn>}
+            </Confirm>
+          )}
         </div>
       </Panel>
       <Panel title="History">

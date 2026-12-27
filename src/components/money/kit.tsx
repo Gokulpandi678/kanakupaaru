@@ -171,3 +171,26 @@ export function Loading() {
 export function LoadError({ error }: { error: Error }) {
   return <div className="p-8"><Empty icon="⚠️" title="Couldn't load your data" hint={error.message} action={<Btn onClick={() => location.reload()}>Try again</Btn>} /></div>
 }
+
+/** Asks before a destructive action. `children` draws the button that opens the question. */
+export function Confirm({ title, message, action, onConfirm, children }: {
+  title: string
+  message: ReactNode
+  action: string
+  onConfirm: () => void
+  children: (ask: () => void) => ReactNode
+}) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      {children(() => setOpen(true))}
+      <Modal open={open} onClose={() => setOpen(false)} title={title}>
+        <p className="mb-4 text-sm text-muted-foreground">{message}</p>
+        <div className="flex gap-2">
+          <Btn variant="soft" className="flex-1" onClick={() => setOpen(false)}>Cancel</Btn>
+          <Btn variant="danger" className="flex-1" onClick={() => { setOpen(false); onConfirm() }}>{action}</Btn>
+        </div>
+      </Modal>
+    </>
+  )
+}

@@ -1,3 +1,4 @@
+import type { EntryDraft } from '@/lib/prefs'
 import { createClient } from '@/lib/supabase/client'
 import type { Account, Allocation, Category, Person, Settlement, Transaction, Transfer } from '@/lib/supabase/types'
 import { monthISO } from '@/lib/utils'
@@ -155,6 +156,75 @@ export function check(error: { message: string } | null) {
   if (error) throw new Error(error.message)
 }
 
+function allocationRows(e: Extract<NewEntry, { kind: 'expense' | 'income' }>, user_id: string, transaction_id: number) {
+  const shares = e.kind === 'expense' ? e.shares : []
+  if (!shares.length && !e.categoryId) return []
+  const mine = e.amount - shares.reduce((sum, s) => sum + s.amount, 0)
+  const base = { user_id, transaction_id, category_id: e.categoryId }
+  return [
+    { ...base, type: 'myShare', person_id: null, amount: mine },
+    ...shares.map(s => ({ ...base, type: 'receivable', person_id: s.personId, amount: s.amount })),
+  ]
+}
+
+/** The saved entry as form values. Null when the form cannot hold it without losing data. */
+export function editDraft(d: MoneyData, e: Entry): EntryDraft | null {
+  const draft: EntryDraft = {
+    edit: { source: e.source, id: e.id }, date: e.date, amount: String(e.amount / 100), note: e.note,
+    accountId: e.accountId ?? undefined,
+  }
+  if (e.source === 'transfer') return { ...draft, kind: 'transfer', toAccountId: e.toAccountId ?? undefined }
+  if (e.source === 'settlement') {
+    const s = d.settlements.find(s => s.id === e.id)
+    return s ? { ...draft, kind: 'lend', personId: s.person_id, direction: s.direction as 'paid' | 'received' } : null
+  }
+  const txn = d.transactions.find(t => t.id === e.id)
+  const list = d.allocations.filter(a => a.transaction_id === e.id)
+  if (!txn || list.some(a => a.type === 'payable')) return null
+  const owed = list.filter(a => a.type === 'receivable')
+  return {
+    ...draft, kind: e.kind as 'expense' | 'income', categoryId: e.categoryId,
+    splitWith: owed.map(a => a.person_id!),
+    splitMode: txn.split_mode === 'equal' ? 'equal' : 'exact',
+    typed: txn.split_mode === 'equal' || !owed.length ? {} : Object.fromEntries([[0, String(e.mine / 100)], ...owed.map(a => [a.person_id!, String(a.amount / 100)])]),
+  }
+}
+
+export async function updateEntry(id: number, e: NewEntry): Promise<void> {
+  const supabase = createClient()
+  const user_id = await currentUserId()
+  const common = { date: e.date, note: e.note }
+
+  if (e.kind === 'lend') {
+    check((await supabase.from('settlements').update({ ...common, person_id: e.personId, account_id: e.accountId, amount: e.amount, direction: e.direction }).eq('id', id)).error)
+    return
+  }
+  if (e.kind === 'transfer') {
+    check((await supabase.from('transfers').update({ ...common, from_account_id: e.accountId, to_account_id: e.toAccountId, amount: e.amount }).eq('id', id)).error)
+    return
+  }
+
+  // Add the new shares before removing the old ones, so a failure never leaves the bill without any
+  const old = await supabase.from('allocations').select('id').eq('transaction_id', id)
+  check(old.error)
+  const rows = allocationRows(e, user_id, id)
+  let added: number[] = []
+  if (rows.length) {
+    const res = await supabase.from('allocations').insert(rows).select('id')
+    check(res.error)
+    added = res.data!.map(a => a.id)
+  }
+  const split = e.kind === 'expense' && e.shares.length > 0
+  const { error } = await supabase.from('transactions')
+    .update({ ...common, account_id: e.accountId, total_amount: e.amount, direction: e.kind === 'income' ? 'inflow' : 'outflow', split_mode: split ? e.splitMode : 'none' })
+    .eq('id', id)
+  if (error) {
+    await supabase.from('allocations').delete().in('id', added)
+    throw new Error(error.message)
+  }
+  check((await supabase.from('allocations').delete().in('id', old.data!.map(a => a.id))).error)
+}
+
 /** Saves and returns a function that undoes it. */
 export async function createEntry(e: NewEntry): Promise<() => Promise<void>> {
   const supabase = createClient()
@@ -184,13 +254,9 @@ export async function createEntry(e: NewEntry): Promise<() => Promise<void>> {
     .select().single()
   check(error)
 
-  if (split || e.categoryId) {
-    const mine = e.amount - shares.reduce((sum, s) => sum + s.amount, 0)
-    const base = { user_id, transaction_id: txn!.id, category_id: e.categoryId }
-    const { error: allocError } = await supabase.from('allocations').insert([
-      { ...base, type: 'myShare', person_id: null, amount: mine },
-      ...shares.map(s => ({ ...base, type: 'receivable', person_id: s.personId, amount: s.amount })),
-    ])
+  const rows = allocationRows(e, user_id, txn!.id)
+  if (rows.length) {
+    const { error: allocError } = await supabase.from('allocations').insert(rows)
     if (allocError) {
       await deleteEntry('transaction', txn!.id) // don't leave a half-saved bill
       throw new Error(allocError.message)

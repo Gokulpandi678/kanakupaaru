@@ -2,9 +2,10 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Eye, EyeOff, IndianRupee } from 'lucide-react'
+import { Eye, EyeOff } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { Btn, Field } from './kit'
+import { Logo } from './logo'
 
 export function AuthScreen({ mode }: { mode: 'login' | 'signup' }) {
   const router = useRouter()
@@ -48,7 +49,7 @@ export function AuthScreen({ mode }: { mode: 'login' | 'signup' }) {
       <main className="flex items-center justify-center p-5">
         <div className="w-full max-w-sm space-y-5">
           <div>
-            <span className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground"><IndianRupee className="size-6" /></span>
+            <Logo size={48} className="mb-4" />
             <p className="mb-1 text-lg font-extrabold text-primary">Kanakupaaru</p>
             <h1 className="text-3xl font-extrabold">{signup ? 'Create your account' : 'Welcome back'}</h1>
             <p className="text-muted-foreground">{signup ? 'Start tracking in under a minute.' : 'Sign in to see your money.'}</p>

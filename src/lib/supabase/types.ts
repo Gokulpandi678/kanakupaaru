@@ -32,7 +32,7 @@ export interface Database {
       transactions: {
         Row: { id: number; user_id: string; date: string; account_id: number | null; paid_by_person_id: number | null; total_amount: number; bill_amount: number | null; direction: string; note: string; split_mode: string; created_at: string }
         Insert: { user_id: string; date: string; account_id?: number | null; paid_by_person_id?: number | null; total_amount: number; bill_amount?: number | null; direction: string; note?: string; split_mode?: string }
-        Update: { date?: string; account_id?: number | null; total_amount?: number; direction?: string; note?: string }
+        Update: { date?: string; account_id?: number | null; total_amount?: number; direction?: string; note?: string; split_mode?: string }
         Relationships: []
       }
       allocations: {
@@ -44,13 +44,13 @@ export interface Database {
       settlements: {
         Row: { id: number; user_id: string; date: string; person_id: number; account_id: number | null; amount: number; direction: string; kind: string; write_off_category_id: number | null; note: string; created_at: string }
         Insert: { user_id: string; date: string; person_id: number; account_id?: number | null; amount: number; direction: string; kind?: string; write_off_category_id?: number | null; note?: string }
-        Update: { date?: string; amount?: number; direction?: string; note?: string }
+        Update: { date?: string; person_id?: number; account_id?: number | null; amount?: number; direction?: string; note?: string }
         Relationships: []
       }
       transfers: {
         Row: { id: number; user_id: string; date: string; from_account_id: number; to_account_id: number; amount: number; note: string; created_at: string }
         Insert: { user_id: string; date: string; from_account_id: number; to_account_id: number; amount: number; note?: string }
-        Update: { date?: string; amount?: number; note?: string }
+        Update: { date?: string; from_account_id?: number; to_account_id?: number; amount?: number; note?: string }
         Relationships: []
       }
       budgets: {

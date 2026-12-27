@@ -3,15 +3,16 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useQueryClient } from '@tanstack/react-query'
-import { BarChart3, Bell, Eye, EyeOff, Home, List, LogOut, Menu, Plus, Settings, Tag, Users, Wallet, IndianRupee } from 'lucide-react'
+import { BarChart3, Bell, Eye, EyeOff, Home, List, LogOut, Menu, Plus, Settings, Tag, Users, Wallet } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { ACCENTS, useFresh, usePrefs, useQuickAdd } from '@/lib/prefs'
 import { cn } from '@/lib/utils'
 import { EntryForm } from './entry-form'
+import { Logo } from './logo'
 import { Notifier } from './notifier'
 import { NotificationBell } from './bell'
 import { useReminders } from '@/lib/reminders'
-import { Btn, Modal } from './kit'
+import { Btn, Modal, Confirm } from './kit'
 
 const NAV = [
   { href: '/dashboard', label: 'Home', icon: Home },
@@ -63,7 +64,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // Press N anywhere to add an entry
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() !== 'n' || e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.key?.toLowerCase() !== 'n' || e.metaKey || e.ctrlKey || e.altKey) return
       if ((e.target as HTMLElement).closest('input, textarea, select, [role="dialog"]')) return
       e.preventDefault()
       open()
@@ -82,7 +83,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="flex h-dvh overflow-hidden">
       <aside data-ui="sidebar" className="hidden w-60 shrink-0 flex-col border-r bg-card p-2.5 md:flex">
         <div className="mb-3 flex items-center gap-1.5">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><IndianRupee className="size-5" /></span>
+          <Logo size={32} className="shrink-0" />
           <span className="min-w-0 truncate text-sm font-extrabold">Kanakupaaru</span>
           <span className="ml-auto flex"><NotificationBell className="p-1" />{privacy}</span>
         </div>
@@ -97,7 +98,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </Link>
           ))}
         </nav>
-        <Btn variant="ghost" className="justify-start" onClick={signOut}><LogOut /> Sign out</Btn>
+        <Confirm title="Sign out?" message="You will need to sign in again to see your money." action="Sign out" onConfirm={signOut}>
+            {ask => <Btn variant="ghost" className="justify-start" onClick={ask}><LogOut /> Sign out</Btn>}
+          </Confirm>
       </aside>
 
       <main className="min-w-0 flex-1 overflow-y-auto">{children}</main>
@@ -123,13 +126,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link key={href} href={href} onClick={() => setMore(false)} className={cn(sheetItem, active(href) && 'bg-accent text-accent-foreground')}><Icon className="size-6" />{label}{href === '/reminders' && due > 0 ? ` (${due})` : ''}</Link>
           ))}
           <button type="button" className={sheetItem} onClick={() => set({ hideAmounts: !hideAmounts })}>{hideAmounts ? <Eye className="size-6" /> : <EyeOff className="size-6" />}{hideAmounts ? 'Show' : 'Hide'}</button>
-          <button type="button" className={sheetItem} onClick={signOut}><LogOut className="size-6" />Sign out</button>
+          <Confirm title="Sign out?" message="You will need to sign in again to see your money." action="Sign out" onConfirm={signOut}>
+            {ask => <button type="button" className={sheetItem} onClick={ask}><LogOut className="size-6" />Sign out</button>}
+          </Confirm>
         </div>
       </Modal>
 
       <Notifier />
 
-      <Modal open={draft !== null} onClose={close} title="New entry">
+      <Modal open={draft !== null} onClose={close} title={draft?.edit ? 'Edit entry' : 'New entry'}>
         {draft && <EntryForm draft={draft} onDone={close} />}
       </Modal>
     </div>

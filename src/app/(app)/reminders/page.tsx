@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Bell, Check, Pencil, Plus } from 'lucide-react'
-import { Btn, Chip, Empty, Field, Loading, LoadError, Modal, Page, Panel, Segmented } from '@/components/money/kit'
+import { Btn, Chip, Empty, Field, Loading, LoadError, Modal, Page, Panel, Segmented, Confirm } from '@/components/money/kit'
 import { AlertTag, useReminderText } from '@/components/money/alerts'
 import { SettleModal, type SettleTarget } from '@/components/money/settle'
 import { useCategoryEmoji } from '@/components/money/shared'
@@ -250,7 +250,11 @@ function ReminderForm({ initial, onDone }: { initial: Reminder | Kind; onDone: (
 
       <input aria-label="Name" value={title} onChange={e => setTitle(e.target.value)} placeholder={budget ? 'Name (optional)' : 'What for? (e.g. rent, EMI)'} className="field" />
       <Btn type="submit" className="w-full" disabled={!ready || save.isPending}>{save.isPending ? 'Saving…' : 'Save reminder'}</Btn>
-      {old && <Btn variant="danger" className="w-full" disabled={remove.isPending} onClick={() => remove.mutate()}>Delete reminder</Btn>}
+      {old && (
+        <Confirm title="Delete reminder?" message="This reminder will be removed for good." action="Delete" onConfirm={() => remove.mutate()}>
+          {ask => <Btn variant="danger" className="w-full" disabled={remove.isPending} onClick={ask}>Delete reminder</Btn>}
+        </Confirm>
+      )}
     </form>
   )
 }
