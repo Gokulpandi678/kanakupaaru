@@ -6,7 +6,8 @@ import { EMOJI_CHOICES, guessEmoji, useCategoryEmoji } from '@/components/money/
 import { check, currentUserId, monthSummary } from '@/lib/money'
 import { createClient } from '@/lib/supabase/client'
 import { usePrefs } from '@/lib/prefs'
-import { useFormat, useMoney, useWrite } from '@/lib/use-money'
+import { saveSettings } from '@/lib/settings-sync'
+import { errorToast, useFormat, useMoney, useWrite } from '@/lib/use-money'
 import type { Category, CategoryKind } from '@/lib/supabase/types'
 
 const STARTERS: Record<CategoryKind, string[]> = {
@@ -62,7 +63,7 @@ export default function CategoriesPage() {
 }
 
 function CategoryForm({ category, kind, onDone }: { category: Category | null; kind: CategoryKind; onDone: () => void }) {
-  const { emojis, set } = usePrefs()
+  const emojis = usePrefs(s => s.emojis)
   const [name, setName] = useState(category?.name ?? '')
   const [picked, setPicked] = useState(category ? emojis[category.id] ?? '' : '')
   const icon = picked || guessEmoji(name)
@@ -75,7 +76,8 @@ function CategoryForm({ category, kind, onDone }: { category: Category | null; k
     check(res.error)
     return res.data!.id as number
   }, id => {
-    if (picked) set({ emojis: { ...emojis, [id]: picked } })
+    // The category is already saved, so a failed icon sync must not keep the form open
+    if (picked) saveSettings({ emojis: { [id]: picked } }).catch(errorToast)
     onDone()
   })
 
@@ -88,7 +90,7 @@ function CategoryForm({ category, kind, onDone }: { category: Category | null; k
       <div className="grid grid-cols-8 gap-1">
         {EMOJI_CHOICES.map(e => <button key={e} type="button" aria-label={`Use icon ${e}`} aria-pressed={icon === e} onClick={() => setPicked(e)} className={`rounded-lg py-2 text-xl ${icon === e ? 'bg-accent ring-1 ring-primary' : 'hover:bg-muted'}`}>{e}</button>)}
       </div>
-      <p className="text-xs text-muted-foreground">Icons are saved on this device.</p>
+      <p className="text-xs text-muted-foreground">Icons are synced to your account.</p>
       <Btn type="submit" className="w-full" disabled={!name.trim() || save.isPending}>{save.isPending ? 'Saving…' : 'Save'}</Btn>
       {category && (
         <Confirm title="Archive category?" message="It will be hidden from your categories. Past entries are kept." action="Archive" onConfirm={() => save.mutate(true)}>

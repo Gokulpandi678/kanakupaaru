@@ -37,12 +37,13 @@ interface Prefs {
   monthlyBudget: number // paise, 0 = not set
   widgets: { id: WidgetId; on: boolean }[]
   emojis: Record<number, string> // category id -> emoji
+  syncOwner: string | null // account the budget and emojis belong to
   lastAccountId: number | null
   seenAlerts: string[] // alerts already looked at on the Reminders screen
   set: (patch: Partial<Omit<Prefs, 'set'>>) => void
 }
 
-/** Per-browser customisation. Rehydrated after mount (see AppShell) to keep SSR markup stable. */
+/** Per-browser customisation. The budget and emojis also sync to the account (settings-sync.ts). Rehydrated after mount (see AppShell) to keep SSR markup stable. */
 export const usePrefs = create<Prefs>()(
   persist(
     set => ({
@@ -52,6 +53,7 @@ export const usePrefs = create<Prefs>()(
       monthlyBudget: 0,
       widgets: (Object.keys(WIDGETS) as WidgetId[]).map(id => ({ id, on: true })),
       emojis: {},
+      syncOwner: null,
       lastAccountId: null,
       seenAlerts: [],
       set: patch => set(patch),

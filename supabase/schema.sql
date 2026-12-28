@@ -161,6 +161,10 @@ create table if not exists public.reminders (
   foreign key (user_id, person_id) references public.people (user_id, id)
 );
 
+-- Budget and category emojis, synced across devices. Null means never set.
+alter table public.user_settings add column if not exists monthly_budget bigint check (monthly_budget >= 0);
+alter table public.user_settings add column if not exists emojis jsonb;
+
 -- Row level security: signed-in users see and change only their own rows.
 do $$
 declare t text;

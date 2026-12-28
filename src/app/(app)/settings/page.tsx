@@ -9,7 +9,8 @@ import { ExportReport } from '@/components/money/export-report'
 import { Switch } from '@/components/ui/switch'
 import { toast } from '@/components/ui/toast'
 import { ACCENTS, STYLES, usePrefs, WIDGETS } from '@/lib/prefs'
-import { useMoney } from '@/lib/use-money'
+import { saveSettings } from '@/lib/settings-sync'
+import { errorToast, useMoney } from '@/lib/use-money'
 import { parsePaise, todayISO } from '@/lib/utils'
 
 export default function SettingsPage() {
@@ -18,6 +19,15 @@ export default function SettingsPage() {
   const { entries, loading } = useMoney()
   const signOut = useSignOut()
   const [budget, setBudget] = useState<string | null>(null)
+
+  async function saveBudget(e: React.FormEvent) {
+    e.preventDefault()
+    try {
+      const synced = await saveSettings({ monthlyBudget: parsePaise(budget ?? '') })
+      setBudget(null)
+      toast.add({ type: 'success', title: 'Budget saved', description: synced ? undefined : 'On this device only. Run supabase/schema.sql to sync it.' })
+    } catch (error) { errorToast(error) }
+  }
 
   function move(i: number, by: number) {
     const next = [...widgets]
@@ -69,11 +79,11 @@ export default function SettingsPage() {
       </Panel>
 
       <Panel title="Monthly budget">
-        <form className="flex gap-2" onSubmit={e => { e.preventDefault(); set({ monthlyBudget: parsePaise(budget ?? '') }); setBudget(null); toast.add({ type: 'success', title: 'Budget saved' }) }}>
+        <form className="flex gap-2" onSubmit={saveBudget}>
           <input inputMode="decimal" aria-label="Monthly budget in rupees" value={budget ?? (monthlyBudget ? String(monthlyBudget / 100) : '')} onChange={e => setBudget(e.target.value)} placeholder="e.g. 30000" className="field tnum" />
           <Btn type="submit" disabled={budget === null}>Save</Btn>
         </form>
-        <p className="mt-2 text-xs text-muted-foreground">Leave empty to turn off. Saved on this device.</p>
+        <p className="mt-2 text-xs text-muted-foreground">Leave empty to turn off. Synced to your account.</p>
       </Panel>
 
       <Panel title="Home screen" className="scroll-mt-4">

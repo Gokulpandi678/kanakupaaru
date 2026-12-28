@@ -72,9 +72,9 @@ export interface Database {
         Relationships: []
       }
       user_settings: {
-        Row: { user_id: string; theme: string; reminder_enabled: boolean; reminder_threshold_days: number; reminder_hour: number; upi_id: string | null; updated_at: string }
-        Insert: { user_id: string; theme?: string; reminder_enabled?: boolean; reminder_threshold_days?: number; reminder_hour?: number; upi_id?: string | null }
-        Update: { theme?: string; reminder_enabled?: boolean; reminder_threshold_days?: number; reminder_hour?: number; upi_id?: string | null }
+        Row: { user_id: string; theme: string; reminder_enabled: boolean; reminder_threshold_days: number; reminder_hour: number; upi_id: string | null; monthly_budget: number | null; emojis: Json | null; updated_at: string }
+        Insert: { user_id: string; theme?: string; reminder_enabled?: boolean; reminder_threshold_days?: number; reminder_hour?: number; upi_id?: string | null; monthly_budget?: number | null; emojis?: Json | null; updated_at?: string }
+        Update: { theme?: string; reminder_enabled?: boolean; reminder_threshold_days?: number; reminder_hour?: number; upi_id?: string | null; monthly_budget?: number | null; emojis?: Json | null; updated_at?: string }
         Relationships: []
       }
     }

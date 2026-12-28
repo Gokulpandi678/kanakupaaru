@@ -9,8 +9,9 @@ const font = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-app' })
 const plex = IBM_Plex_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-plex', preload: false })
 const serif = Libre_Baskerville({ subsets: ['latin'], weight: ['400', '700'], variable: '--font-serif', preload: false })
 
-// Applies the saved style before first paint, so the page doesn't flash the default look
-const restoreLook = `try{var s=JSON.parse(localStorage.getItem('money-prefs')).state,d=document.documentElement.dataset;if(s.style)d.style=s.style;if(s.accent)d.accent=s.accent}catch(e){}`
+// Applies the saved style before first paint, so the page doesn't flash the default look.
+// The landing page at "/" always opens in Minimal.
+const restoreLook = `try{var s=JSON.parse(localStorage.getItem('money-prefs')).state,d=document.documentElement.dataset;if(s.style)d.style=s.style;if(s.accent)d.accent=s.accent}catch(e){}if(location.pathname==='/')document.documentElement.dataset.style='minimal'`
 
 export const metadata: Metadata = {
   title: 'Kanakupaaru',

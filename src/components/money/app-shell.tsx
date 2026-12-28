@@ -11,6 +11,7 @@ import { EntryForm } from './entry-form'
 import { Logo } from './logo'
 import { Notifier } from './notifier'
 import { useReminders } from '@/lib/reminders'
+import { useSettingsSync } from '@/lib/settings-sync'
 import { Btn, Modal, Confirm } from './kit'
 
 const NAV = [
@@ -49,6 +50,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   // Declared first: saved preferences load before the effects below apply them
   useEffect(() => { void usePrefs.persist.rehydrate() }, [])
+  useSettingsSync()
   useEffect(() => {
     document.documentElement.dataset.accent = ACCENTS.some(a => a.id === accent) ? accent : 'violet'
   }, [accent])

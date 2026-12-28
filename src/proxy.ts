@@ -24,17 +24,24 @@ export async function proxy(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
 
   const isAuth = request.nextUrl.pathname.startsWith('/login') ||
-    request.nextUrl.pathname.startsWith('/signup')
+    request.nextUrl.pathname.startsWith('/signup') ||
+    request.nextUrl.pathname === '/forgot-password'
 
   // The OAuth callback has no session yet: it must run to create one
   const isCallback = request.nextUrl.pathname === '/auth/callback'
 
-  if (!user && !isAuth && !isCallback) {
+  // The landing page is for visitors who are not signed in
+  const isLanding = request.nextUrl.pathname === '/'
+
+  if (!user && !isAuth && !isCallback && !isLanding) {
     return NextResponse.redirect(new URL('/login', request.url))
   }
 
-  if (user && isAuth) {
-    return NextResponse.redirect(new URL('/dashboard', request.url))
+  if (user && (isAuth || isLanding)) {
+    const redirect = NextResponse.redirect(new URL('/dashboard', request.url))
+    // Keep a session that was just refreshed, or the next request arrives signed out
+    supabaseResponse.cookies.getAll().forEach(cookie => redirect.cookies.set(cookie))
+    return redirect
   }
 
   return supabaseResponse

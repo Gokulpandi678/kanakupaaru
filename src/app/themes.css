@@ -62,6 +62,9 @@ html.dark[data-style='legacy'] {
 }
 /* the page header sits on the teal desktop, so it gets a window surface of its own */
 html[data-style='legacy'] [data-ui='appbar'] { background: var(--card); }
+/* the landing page is one long window, so its text never sits directly on the teal */
+html[data-style='legacy'] [data-ui='landing'] { background: var(--card); }
+html[data-style='legacy'] [data-ui='landing'] .bg-background { background: var(--card); }
 html[data-style='legacy'] :is([data-ui='panel'], [data-ui='sheet'], [data-ui='btn'], [data-ui='chip'], [data-ui='appbar'], [data-ui='tabbar'], [data-ui='sidebar']) {
   border-radius: 0; border: 2px solid; border-color: var(--bevel-light) var(--bevel-dark) var(--bevel-dark) var(--bevel-light);
 }
