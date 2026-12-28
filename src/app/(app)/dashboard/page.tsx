@@ -169,7 +169,7 @@ export default function DashboardPage() {
       action={
         <div className="flex items-center gap-2">
           {actions.map(([kind, label, Icon, tone]) => <Btn key={kind} variant="soft" className={cn('hidden md:inline-flex', tone)} onClick={() => open({ kind })}><Icon />{label}</Btn>)}
-          <Link href="/settings#home" aria-label="Customise home" className="flex items-center gap-1.5 rounded-full p-2 text-sm font-semibold text-muted-foreground hover:text-foreground"><SlidersHorizontal className="size-4" /><span className="hidden lg:inline">Customise</span></Link>
+          <Link href="/settings#home" aria-label="Customise home" title="Customise home" className="rounded-full p-2 text-muted-foreground hover:bg-muted"><SlidersHorizontal className="size-5" /></Link>
         </div>
       }
     >

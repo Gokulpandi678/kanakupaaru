@@ -18,7 +18,7 @@ export function Page({ title, subtitle, action, back, children, className }: { t
           {subtitle && <p className="truncate text-xs text-muted-foreground">{subtitle}</p>}
         </div>
         {action}
-        <NotificationBell className="md:hidden" />
+        <NotificationBell />
       </header>
       <div className="space-y-3 p-3 md:p-4">{children}</div>
     </div>

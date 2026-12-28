@@ -3,14 +3,13 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useQueryClient } from '@tanstack/react-query'
-import { BarChart3, Bell, Eye, EyeOff, Home, List, LogOut, Menu, Plus, Settings, Tag, Users, Wallet } from 'lucide-react'
+import { BarChart3, Bell, Home, List, LogOut, Menu, Plus, Settings, Tag, Users, Wallet } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { ACCENTS, useFresh, usePrefs, useQuickAdd } from '@/lib/prefs'
 import { cn } from '@/lib/utils'
 import { EntryForm } from './entry-form'
 import { Logo } from './logo'
 import { Notifier } from './notifier'
-import { NotificationBell } from './bell'
 import { useReminders } from '@/lib/reminders'
 import { Btn, Modal, Confirm } from './kit'
 
@@ -45,7 +44,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [more, setMore] = useState(false)
   const due = useReminders().unseen.length
   const { draft, open, close } = useQuickAdd()
-  const { accent, style, hideAmounts, set } = usePrefs()
+  const { accent, style } = usePrefs()
   const active = (href: string) => pathname === href || pathname.startsWith(href + '/')
 
   // Declared first: saved preferences load before the effects below apply them
@@ -73,19 +72,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [open])
 
-  const privacy = (
-    <button type="button" onClick={() => set({ hideAmounts: !hideAmounts })} aria-label={hideAmounts ? 'Show amounts' : 'Hide amounts'} title={hideAmounts ? 'Show amounts' : 'Hide amounts'} className="rounded-full p-1 text-muted-foreground hover:bg-muted">
-      {hideAmounts ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
-    </button>
-  )
-
   return (
     <div className="flex h-dvh overflow-hidden">
       <aside data-ui="sidebar" className="hidden w-60 shrink-0 flex-col border-r bg-card p-2.5 md:flex">
         <div className="mb-3 flex items-center gap-1.5">
           <Logo size={32} className="shrink-0" />
           <span className="min-w-0 truncate text-sm font-extrabold">Kanakupaaru</span>
-          <span className="ml-auto flex"><NotificationBell className="p-1" />{privacy}</span>
         </div>
         <Btn className="mb-2 w-full" onClick={() => open()}>
           <Plus /> Add entry <kbd className="ml-auto rounded bg-black/15 px-1.5 text-xs">N</kbd>
@@ -125,7 +117,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {NAV.slice(3).map(({ href, label, icon: Icon }) => (
             <Link key={href} href={href} onClick={() => setMore(false)} className={cn(sheetItem, active(href) && 'bg-accent text-accent-foreground')}><Icon className="size-6" />{label}{href === '/reminders' && due > 0 ? ` (${due})` : ''}</Link>
           ))}
-          <button type="button" className={sheetItem} onClick={() => set({ hideAmounts: !hideAmounts })}>{hideAmounts ? <Eye className="size-6" /> : <EyeOff className="size-6" />}{hideAmounts ? 'Show' : 'Hide'}</button>
           <Confirm title="Sign out?" message="You will need to sign in again to see your money." action="Sign out" onConfirm={signOut}>
             {ask => <button type="button" className={sheetItem} onClick={ask}><LogOut className="size-6" />Sign out</button>}
           </Confirm>
