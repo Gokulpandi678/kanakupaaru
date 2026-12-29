@@ -6,7 +6,7 @@ import { usePrefs } from '@/lib/prefs'
 import { formatPaise } from '@/lib/utils'
 import { toast } from '@/components/ui/toast'
 
-const EMPTY: MoneyData = { accounts: [], categories: [], people: [], transactions: [], allocations: [], settlements: [], transfers: [] }
+const EMPTY: MoneyData = { accounts: [], categories: [], people: [], transactions: [], allocations: [], settlements: [], transfers: [], adjustments: [] }
 
 /** One cached snapshot shared by every screen, so switching pages is instant. */
 export function useMoney() {

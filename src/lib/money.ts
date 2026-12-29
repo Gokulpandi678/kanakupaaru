@@ -1,6 +1,6 @@
 import type { EntryDraft } from '@/lib/prefs'
 import { createClient } from '@/lib/supabase/client'
-import type { Account, Allocation, Category, Person, Settlement, Transaction, Transfer } from '@/lib/supabase/types'
+import type { Account, Adjustment, Allocation, Category, Person, Settlement, Transaction, Transfer } from '@/lib/supabase/types'
 import { monthISO } from '@/lib/utils'
 
 export interface MoneyData {
@@ -11,9 +11,10 @@ export interface MoneyData {
   allocations: Allocation[]
   settlements: Settlement[]
   transfers: Transfer[]
+  adjustments: Adjustment[]
 }
 
-const TABLES = ['accounts', 'categories', 'people', 'transactions', 'allocations', 'settlements', 'transfers'] as const
+const TABLES = ['accounts', 'categories', 'people', 'transactions', 'allocations', 'settlements', 'transfers', 'adjustments'] as const
 const PAGE = 1000 // PostgREST's default row cap
 
 export async function fetchMoney(): Promise<MoneyData> {
@@ -25,6 +26,8 @@ export async function fetchMoney(): Promise<MoneyData> {
     const all: unknown[] = []
     for (let from = 0; ; from += PAGE) {
       const { data, error } = await supabase.from(table).select('*').eq('user_id', user.id).order('id').range(from, from + PAGE - 1)
+      // A database that has not re-run schema.sql has no adjustments table: keep the rest of the app working
+      if (error && table === 'adjustments' && ['42P01', 'PGRST205'].includes(error.code)) return all
       if (error) throw new Error(error.message)
       all.push(...data)
       if (data.length < PAGE) return all
@@ -33,13 +36,32 @@ export async function fetchMoney(): Promise<MoneyData> {
   return Object.fromEntries(TABLES.map((t, i) => [t, rows[i]])) as unknown as MoneyData
 }
 
-export function accountBalances(d: MoneyData): Map<number, number> {
+/** Balances now, or at the end of the day `upto`. */
+export function accountBalances(d: MoneyData, upto?: string): Map<number, number> {
   const bal = new Map(d.accounts.map(a => [a.id, a.opening_balance]))
   const add = (id: number | null, v: number) => { if (id !== null && bal.has(id)) bal.set(id, bal.get(id)! + v) }
-  d.transactions.forEach(t => add(t.account_id, t.direction === 'inflow' ? t.total_amount : -t.total_amount))
-  d.transfers.forEach(t => { add(t.from_account_id, -t.amount); add(t.to_account_id, t.amount) })
-  d.settlements.filter(s => s.kind === 'cash').forEach(s => add(s.account_id, s.direction === 'received' ? s.amount : -s.amount))
+  const by = <T extends { date: string }>(rows: T[]) => upto ? rows.filter(r => r.date <= upto) : rows
+  by(d.transactions).forEach(t => add(t.account_id, t.direction === 'inflow' ? t.total_amount : -t.total_amount))
+  by(d.transfers).forEach(t => { add(t.from_account_id, -t.amount); add(t.to_account_id, t.amount) })
+  by(d.settlements).filter(s => s.kind === 'cash').forEach(s => add(s.account_id, s.direction === 'received' ? s.amount : -s.amount))
+  by(d.adjustments).forEach(a => add(a.account_id, a.amount))
   return bal
+}
+
+/** Money you can spend, and money put into investment accounts. */
+export function splitBalances(accounts: Account[], balances: Map<number, number>) {
+  let spendable = 0, invested = 0
+  accounts.forEach(a => {
+    const balance = balances.get(a.id) ?? 0
+    if (a.type === 'investment') invested += balance
+    else spendable += balance
+  })
+  return { spendable, invested }
+}
+
+/** Gains minus losses recorded between two dates, both included. */
+export function investmentReturns(entries: Entry[], from = '', to = '9999') {
+  return entries.reduce((sum, e) => e.kind === 'gain' && e.date >= from && e.date <= to ? sum + e.amount : sum, 0)
 }
 
 /** Positive: they owe me. Negative: I owe them. */
@@ -54,13 +76,13 @@ export function personBalances(d: MoneyData): Map<number, number> {
 export interface Entry {
   key: string
   id: number
-  source: 'transaction' | 'transfer' | 'settlement'
-  kind: 'expense' | 'income' | 'transfer' | 'settlement'
+  source: 'transaction' | 'transfer' | 'settlement' | 'adjustment'
+  kind: 'expense' | 'income' | 'transfer' | 'settlement' | 'gain'
   date: string
   created: string
   title: string
   subtitle: string
-  amount: number // full amount that moved
+  amount: number // full amount that moved; negative only for an investment loss
   mine: number // my own share of it (differs for split bills)
   accountId: number | null
   toAccountId: number | null
@@ -107,7 +129,14 @@ export function buildEntries(d: MoneyData): Entry[] {
     amount: s.amount, mine: 0, accountId: s.account_id, toAccountId: null, categoryId: null, note: s.note,
   }))
 
-  return [...txns, ...transfers, ...settlements].sort((a, b) => b.date.localeCompare(a.date) || b.created.localeCompare(a.created))
+  const gains = d.adjustments.map((a): Entry => ({
+    key: `g${a.id}`, id: a.id, source: 'adjustment', kind: 'gain', date: a.date, created: a.created_at,
+    title: a.note || (a.amount < 0 ? 'Investment loss' : 'Investment gain'),
+    subtitle: account.get(a.account_id) ?? '?',
+    amount: a.amount, mine: 0, accountId: a.account_id, toAccountId: null, categoryId: null, note: a.note,
+  }))
+
+  return [...txns, ...transfers, ...settlements, ...gains].sort((a, b) => b.date.localeCompare(a.date) || b.created.localeCompare(a.created))
 }
 
 export function monthSummary(entries: Entry[], month = monthISO()) {
@@ -142,6 +171,7 @@ export function splitShares(total: number, people: number[], typed: Record<numbe
 /* ---------- writes ---------- */
 
 export type NewEntry =
+  | { kind: 'gain'; date: string; amount: number; note: string; accountId: number } // amount is negative for a loss
   | { kind: 'lend'; date: string; amount: number; note: string; accountId: number; personId: number; direction: 'paid' | 'received' }
   | { kind: 'transfer'; date: string; amount: number; note: string; accountId: number; toAccountId: number }
   | { kind: 'expense' | 'income'; date: string; amount: number; note: string; accountId: number; categoryId: number | null; splitMode: 'equal' | 'exact'; shares: { personId: number; amount: number }[] }
@@ -173,6 +203,12 @@ export function editDraft(d: MoneyData, e: Entry): EntryDraft | null {
     edit: { source: e.source, id: e.id }, date: e.date, amount: String(e.amount / 100), note: e.note,
     accountId: e.accountId ?? undefined,
   }
+  if (e.source === 'adjustment') {
+    // The form asks for the balance, so show what it was once this gain or loss was counted
+    const others = { ...d, adjustments: d.adjustments.filter(a => a.id !== e.id) }
+    const balance = (accountBalances(others, e.date).get(e.accountId!) ?? 0) + e.amount
+    return balance < 0 ? null : { ...draft, kind: 'gain', amount: String(balance / 100) }
+  }
   if (e.source === 'transfer') return { ...draft, kind: 'transfer', toAccountId: e.toAccountId ?? undefined }
   if (e.source === 'settlement') {
     const s = d.settlements.find(s => s.id === e.id)
@@ -194,6 +230,11 @@ export async function updateEntry(id: number, e: NewEntry): Promise<void> {
   const supabase = createClient()
   const user_id = await currentUserId()
   const common = { date: e.date, note: e.note }
+
+  if (e.kind === 'gain') {
+    check((await supabase.from('adjustments').update({ ...common, account_id: e.accountId, amount: e.amount }).eq('id', id)).error)
+    return
+  }
 
   if (e.kind === 'lend') {
     check((await supabase.from('settlements').update({ ...common, person_id: e.personId, account_id: e.accountId, amount: e.amount, direction: e.direction }).eq('id', id)).error)
@@ -229,6 +270,14 @@ export async function updateEntry(id: number, e: NewEntry): Promise<void> {
 export async function createEntry(e: NewEntry): Promise<() => Promise<void>> {
   const supabase = createClient()
   const user_id = await currentUserId()
+
+  if (e.kind === 'gain') {
+    const { data, error } = await supabase.from('adjustments')
+      .insert({ user_id, date: e.date, account_id: e.accountId, amount: e.amount, note: e.note })
+      .select().single()
+    check(error)
+    return () => deleteEntry('adjustment', data!.id)
+  }
 
   // Lending and borrowing are not spending or income, only a change in who owes whom
   if (e.kind === 'lend') {
@@ -271,6 +320,6 @@ export async function deleteEntry(source: Entry['source'], id: number) {
     check((await supabase.from('allocations').delete().eq('transaction_id', id)).error)
     check((await supabase.from('transactions').delete().eq('id', id)).error)
   } else {
-    check((await supabase.from(source === 'transfer' ? 'transfers' : 'settlements').delete().eq('id', id)).error)
+    check((await supabase.from(({ transfer: 'transfers', settlement: 'settlements', adjustment: 'adjustments' } as const)[source]).delete().eq('id', id)).error)
   }
 }

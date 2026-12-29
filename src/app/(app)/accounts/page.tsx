@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { ArrowLeftRight, Pencil, Plus } from 'lucide-react'
 import { Btn, Chip, Empty, Field, Loading, LoadError, Modal, Page, Panel, Tile, Confirm } from '@/components/money/kit'
 import { ACCOUNT_TYPES, AccountIcon, EntryRow, EntryTable, useCategoryEmoji } from '@/components/money/shared'
-import { check, currentUserId } from '@/lib/money'
+import { check, currentUserId, investmentReturns } from '@/lib/money'
 import { createClient } from '@/lib/supabase/client'
 import { useQuickAdd } from '@/lib/prefs'
 import { useFormat, useMoney, useWrite } from '@/lib/use-money'
@@ -29,6 +29,7 @@ export default function AccountsPage() {
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
         {accounts.map(a => {
           const balance = accountBalance.get(a.id) ?? 0
+          const returns = a.type === 'investment' ? investmentReturns(entries.filter(e => e.accountId === a.id)) : 0
           return (
             <Panel key={a.id}>
               <div className="flex items-center gap-3">
@@ -40,9 +41,16 @@ export default function AccountsPage() {
                 <button type="button" aria-label={`Edit ${a.name}`} onClick={() => setEditing(a)} className="rounded-lg p-2 text-muted-foreground hover:bg-muted"><Pencil className="size-4" /></button>
               </div>
               <p className={cn('tnum mt-1.5 text-xl font-extrabold', balance < 0 && 'text-negative')}>{fmt(balance)}</p>
+              {returns !== 0 && <p className={cn('tnum text-xs font-semibold', returns < 0 ? 'text-negative' : 'text-positive')}>{returns > 0 ? 'Gain' : 'Loss'} so far {fmt(Math.abs(returns))}</p>}
               <div className="mt-2 flex gap-2">
-                <Btn variant="soft" className="h-8 flex-1" onClick={() => openEntry({ kind: 'expense', accountId: a.id })}>Spend</Btn>
-                <Btn variant="soft" className="h-8 flex-1" onClick={() => openEntry({ kind: 'income', accountId: a.id })}>Add</Btn>
+                {a.type === 'investment' ? (
+                  <Btn variant="soft" className="h-8 flex-1" onClick={() => openEntry({ kind: 'gain', accountId: a.id })}>Update balance</Btn>
+                ) : (
+                  <>
+                    <Btn variant="soft" className="h-8 flex-1" onClick={() => openEntry({ kind: 'expense', accountId: a.id })}>Spend</Btn>
+                    <Btn variant="soft" className="h-8 flex-1" onClick={() => openEntry({ kind: 'income', accountId: a.id })}>Add</Btn>
+                  </>
+                )}
               </div>
             </Panel>
           )

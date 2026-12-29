@@ -137,10 +137,10 @@ export default function DashboardPage() {
           ? <Empty icon="✨" title="Add your first entry" hint="Tap the button, type an amount and save. That's it." action={<Btn onClick={() => open()}>Add entry</Btn>} />
           : <>
               <div className="divide-y md:hidden">
-                {entries.slice(0, 7).map(e => <EntryRow key={e.key} entry={e} emoji={emoji(byId.get(e.categoryId!))} onClick={e.kind === 'settlement' ? undefined : () => repeat(e)} />)}
+                {entries.slice(0, 7).map(e => <EntryRow key={e.key} entry={e} emoji={emoji(byId.get(e.categoryId!))} onClick={e.kind === 'settlement' || e.kind === 'gain' ? undefined : () => repeat(e)} />)}
               </div>
               <div className="hidden md:block">
-                <EntryTable entries={entries.slice(0, 25)} categories={byId} emoji={emoji} onPick={e => { if (e.kind !== 'settlement') repeat(e) }} />
+                <EntryTable entries={entries.slice(0, 25)} categories={byId} emoji={emoji} onPick={e => { if (e.kind !== 'settlement' && e.kind !== 'gain') repeat(e) }} />
               </div>
             </>}
       </Panel>
