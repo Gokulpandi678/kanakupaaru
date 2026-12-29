@@ -1,6 +1,6 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
-export type AccountType = 'bank' | 'cash' | 'wallet' | 'card'
+export type AccountType = 'bank' | 'cash' | 'wallet' | 'card' | 'investment'
 export type CategoryKind = 'income' | 'expense'
 export type TxnDirection = 'inflow' | 'outflow'
 export type SplitMode = 'none' | 'equal' | 'exact' | 'percent' | 'itemwise'
@@ -53,6 +53,12 @@ export interface Database {
         Update: { date?: string; from_account_id?: number; to_account_id?: number; amount?: number; note?: string }
         Relationships: []
       }
+      adjustments: {
+        Row: { id: number; user_id: string; date: string; account_id: number; amount: number; note: string; created_at: string }
+        Insert: { user_id: string; date: string; account_id: number; amount: number; note?: string }
+        Update: { date?: string; account_id?: number; amount?: number; note?: string }
+        Relationships: []
+      }
       budgets: {
         Row: { id: number; user_id: string; category_id: number; effective_month: string; monthly_limit: number; include_subcategories: boolean }
         Insert: { user_id: string; category_id: number; effective_month: string; monthly_limit: number; include_subcategories?: boolean }
@@ -63,6 +69,12 @@ export interface Database {
         Row: { id: number; user_id: string; name: string; kind: string; unit: string; interval: number; start_date: string; end_date: string | null; account_id: number; to_account_id: number | null; direction: string | null; amount: number; split_mode: string; note: string; auto_confirm: boolean; active: boolean; created_at: string }
         Insert: { user_id: string; name: string; kind: string; unit: string; interval?: number; start_date: string; end_date?: string | null; account_id: number; to_account_id?: number | null; direction?: string | null; amount: number; split_mode?: string; note?: string; auto_confirm?: boolean; active?: boolean }
         Update: { name?: string; active?: boolean; end_date?: string | null }
+        Relationships: []
+      }
+      broker_trades: {
+        Row: { user_id: string; broker: string; trade_key: string; traded_at: string; symbol: string; isin: string | null; segment: string; product: string; side: string; quantity: number; price_paise: number; charges_paise: number }
+        Insert: { user_id: string; broker: string; trade_key: string; traded_at: string; symbol: string; isin?: string | null; segment: string; product: string; side: string; quantity: number; price_paise: number; charges_paise?: number }
+        Update: { symbol?: string; charges_paise?: number }
         Relationships: []
       }
       reminders: {
@@ -91,5 +103,6 @@ export type Transaction = Database['public']['Tables']['transactions']['Row']
 export type Allocation = Database['public']['Tables']['allocations']['Row']
 export type Settlement = Database['public']['Tables']['settlements']['Row']
 export type Transfer = Database['public']['Tables']['transfers']['Row']
+export type Adjustment = Database['public']['Tables']['adjustments']['Row']
 export type Reminder = Database['public']['Tables']['reminders']['Row']
 export type Budget = Database['public']['Tables']['budgets']['Row']

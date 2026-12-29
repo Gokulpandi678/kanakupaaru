@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useQueryClient } from '@tanstack/react-query'
-import { BarChart3, Bell, Home, List, LogOut, Menu, Plus, Settings, Tag, Users, Wallet } from 'lucide-react'
+import { BarChart3, Bell, Home, List, LogOut, Menu, Plus, Settings, Tag, TrendingUp, Users, Wallet } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { ACCENTS, useFresh, usePrefs, useQuickAdd } from '@/lib/prefs'
 import { cn } from '@/lib/utils'
@@ -19,6 +19,7 @@ const NAV = [
   { href: '/activity', label: 'Activity', icon: List },
   { href: '/people', label: 'People', icon: Users },
   { href: '/accounts', label: 'Accounts', icon: Wallet },
+  { href: '/investments', label: 'Portfolio', icon: TrendingUp },
   { href: '/reminders', label: 'Reminders', icon: Bell },
   { href: '/reports', label: 'Reports', icon: BarChart3 },
   { href: '/categories', label: 'Categories', icon: Tag },

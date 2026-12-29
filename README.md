@@ -51,7 +51,9 @@ You enter what you spend. It does not connect to your bank.
 
 ### Accounts
 
-- Bank, cash, wallet and card accounts with opening balances
+- Bank, cash, wallet, card and investment (demat) accounts with opening balances
+- For investment accounts, type the current balance and the difference is saved as a gain or loss, which counts as neither income nor spending
+- Investment returns by month, financial year and all time show in Reports and Portfolio
 - Balances update from expenses, income, transfers and settlements
 - Move money between accounts without it counting as spending
 - Archive accounts while keeping their past entries
@@ -72,6 +74,13 @@ You enter what you spend. It does not connect to your bank.
 - Payments show as due soon from 3 days before
 - Record the payment from the reminder, or just mark it done
 - A notification badge, in-app alerts and optional device notifications. Alerts are checked while the app is open; nothing is pushed when it is closed
+
+### Investments (Dhan)
+
+- Sign in on Dhan's own page, or paste an access token. A connection lasts up to 24 hours
+- Holdings with value, gain or loss and share of the total, today's positions and available cash
+- Past trades with charges and taxes, saved to your account
+- Read only: the app never places orders
 
 ### Reports and export
 
@@ -130,7 +139,9 @@ You need Node.js 20.9 or later and a Supabase project.
 
    For password reset emails, also allow `<your-site-url>/auth/callback?next=/reset-password`. The link must be opened in the browser that asked for it.
 
-5. Start the app:
+5. For **Sign in with Dhan** on the Investments page, create an API key on web.dhan.co with the redirect URL `<your-site-url>/api/broker/dhan/callback`, and set `DHAN_CLIENT_ID`, `DHAN_API_KEY` and `DHAN_API_SECRET`. Without them you can still paste an access token. The key belongs to one Dhan account, so this suits personal use.
+
+6. Start the app:
 
    ```bash
    npm run dev

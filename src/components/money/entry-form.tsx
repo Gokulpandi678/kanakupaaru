@@ -2,11 +2,11 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Plus, Users } from 'lucide-react'
-import { check, createEntry, currentUserId, splitShares, updateEntry, type NewEntry } from '@/lib/money'
+import { accountBalances, check, createEntry, currentUserId, splitShares, updateEntry, type NewEntry } from '@/lib/money'
 import { createClient } from '@/lib/supabase/client'
 import { useFormat, useMoney, useWrite } from '@/lib/use-money'
 import { usePrefs, type EntryDraft, type EntryKind } from '@/lib/prefs'
-import { localISO, parsePaise, todayISO } from '@/lib/utils'
+import { cn, localISO, parsePaise, todayISO } from '@/lib/utils'
 import { toast } from '@/components/ui/toast'
 import { Btn, Chip, Empty, Segmented } from './kit'
 import { guessEmoji, useCategoryEmoji, AccountIcon } from './shared'
@@ -51,12 +51,20 @@ export function EntryForm({ draft, onDone }: { draft: EntryDraft; onDone: () => 
   const toOptions = accounts.filter(a => a.id !== accountId)
   const toId = toOptions.find(a => a.id === pickedTo)?.id ?? (toOptions.length === 1 ? toOptions[0].id : null)
 
+  // Gain or loss: you type what the account holds, and the difference is what gets saved
+  const investments = accounts.filter(a => a.type === 'investment')
+  const investId = investments.find(a => a.id === pickedAccount)?.id ?? investments[0]?.id ?? null
+  const before = investId === null ? 0 : accountBalances(
+    { ...data, adjustments: data.adjustments.filter(a => editing?.source !== 'adjustment' || a.id !== editing.id) }, date,
+  ).get(investId) ?? 0
+
   // Most-used categories first
   const uses = new Map<number, number>()
   data.allocations.forEach(a => { if (a.category_id) uses.set(a.category_id, (uses.get(a.category_id) ?? 0) + 1) })
   const shown = categories.filter(c => c.kind === kind).sort((a, b) => (uses.get(b.id) ?? 0) - (uses.get(a.id) ?? 0))
 
   const paise = parsePaise(amount)
+  const change = amount === '' ? 0 : paise - before
   const split = kind === 'expense' && splitting ? splitWith : []
   const needsCategory = split.length > 0 && !categoryId
   const fixed = splitMode === 'exact'
@@ -64,20 +72,22 @@ export function EntryForm({ draft, onDone }: { draft: EntryDraft; onDone: () => 
     : {}
   const { amounts, difference } = splitShares(paise, split, fixed)
   const badSplit = split.length > 0 && paise > 0 && (difference !== 0 || split.some(id => !amounts.get(id)))
-  const ready = paise > 0 && accountId !== null && (kind !== 'transfer' || toId !== null) && (kind !== 'lend' || personId !== null) && !needsCategory && !badSplit
+  const ready = kind === 'gain'
+    ? investId !== null && change !== 0
+    : paise > 0 && accountId !== null && (kind !== 'transfer' || toId !== null) && (kind !== 'lend' || personId !== null) && !needsCategory && !badSplit
 
   const undoWrite = useWrite((undo: () => Promise<void>) => undo())
   const save = useWrite(createEntry, undo => {
     toast.add({
       type: 'success',
-      title: `${{ expense: 'Expense', income: 'Income', transfer: 'Transfer', lend: direction === 'paid' ? 'Money given' : 'Money received' }[kind]} saved`,
-      description: fmt(paise),
+      title: `${{ expense: 'Expense', income: 'Income', transfer: 'Transfer', lend: direction === 'paid' ? 'Money given' : 'Money received', gain: change < 0 ? 'Loss' : 'Gain' }[kind]} saved`,
+      description: fmt(kind === 'gain' ? Math.abs(change) : paise),
       actionProps: { children: 'Undo', onClick: () => undoWrite.mutate(undo) },
     })
   })
 
   const update = useWrite((e: NewEntry) => updateEntry(editing!.id, e), () => {
-    toast.add({ type: 'success', title: 'Entry updated', description: fmt(paise) })
+    toast.add({ type: 'success', title: 'Entry updated', description: fmt(kind === 'gain' ? Math.abs(change) : paise) })
     onDone()
   })
   const saving = save.isPending || update.isPending
@@ -110,13 +120,15 @@ export function EntryForm({ draft, onDone }: { draft: EntryDraft; onDone: () => 
 
   function submit(another: boolean) {
     if (!ready || saving) return
-    const entry: NewEntry = kind === 'lend'
+    const entry: NewEntry = kind === 'gain'
+      ? { kind, date, amount: change, note: note.trim(), accountId: investId! }
+      : kind === 'lend'
       ? { kind, date, amount: paise, note: note.trim(), accountId: accountId!, personId: personId!, direction }
       : kind === 'transfer'
       ? { kind, date, amount: paise, note: note.trim(), accountId: accountId!, toAccountId: toId! }
       : { kind, date, amount: paise, note: note.trim(), accountId: accountId!, categoryId, splitMode, shares: split.map(personId => ({ personId, amount: amounts.get(personId)! })) }
     if (editing) return update.mutate(entry)
-    set({ lastAccountId: accountId })
+    if (kind !== 'gain') set({ lastAccountId: accountId })
     save.mutate(entry, {
       onSuccess: () => {
         if (entry.kind === 'lend' && remindOn) addReminder.mutate(entry)
@@ -161,8 +173,13 @@ export function EntryForm({ draft, onDone }: { draft: EntryDraft; onDone: () => 
 
   return (
     <form className="space-y-3" onSubmit={e => { e.preventDefault(); submit(false) }}>
-      <Segmented value={kind} onChange={k => { setKind(k); setCategory(null) }} options={[{ value: 'expense' as const, label: 'Expense' }, { value: 'income' as const, label: 'Income' }, { value: 'transfer' as const, label: 'Transfer' }, { value: 'lend' as const, label: 'Give / Take' }]
-        .filter(o => !editing || (editing.source === 'transaction' ? o.value === 'expense' || o.value === 'income' : o.value === draft.kind))} />
+      <Segmented value={kind} className="[&>button]:px-1 [&>button]:text-xs sm:[&>button]:text-sm"
+        // The typed number means a balance for gain/loss and an amount elsewhere, so it does not carry over
+        onChange={k => { if ((k === 'gain') !== (kind === 'gain')) setAmount(''); setKind(k); setCategory(null) }}
+        options={[{ value: 'expense' as const, label: 'Expense' }, { value: 'income' as const, label: 'Income' }, { value: 'transfer' as const, label: 'Transfer' }, { value: 'lend' as const, label: 'Give / Take' }, ...(investments.length || kind === 'gain' ? [{ value: 'gain' as const, label: 'Gain / Loss' }] : [])]
+          .filter(o => !editing || (editing.source === 'transaction' ? o.value === 'expense' || o.value === 'income' : o.value === draft.kind))} />
+
+      {kind === 'gain' && <p className="text-center text-xs font-semibold text-muted-foreground">What is in the account now? Count cash plus shares at the price you paid.</p>}
 
       {kind === 'lend' && (
         <>
@@ -181,7 +198,7 @@ export function EntryForm({ draft, onDone }: { draft: EntryDraft; onDone: () => 
         <span className="text-3xl font-bold text-muted-foreground">₹</span>
         <input
           id="entry-amount"
-          aria-label="Amount in rupees"
+          aria-label={kind === 'gain' ? 'Current balance in rupees' : 'Amount in rupees'}
           autoFocus
           inputMode="decimal"
           value={amount}
@@ -191,6 +208,15 @@ export function EntryForm({ draft, onDone }: { draft: EntryDraft; onDone: () => 
           className="tnum max-w-[14rem] bg-transparent text-4xl font-extrabold outline-none"
         />
       </label>
+
+      {kind === 'gain' && (investId === null
+        ? <p className="text-center text-sm text-muted-foreground">Add an Investment account first.</p>
+        : (
+          <p aria-live="polite" className="text-center text-sm text-muted-foreground">
+            Balance in this app: <b className="tnum">{before < 0 ? '−' : ''}{fmt(Math.abs(before))}</b>
+            {amount !== '' && (change === 0 ? ' · no change' : <b className={cn('tnum block', change < 0 ? 'text-negative' : 'text-positive')}>{change < 0 ? 'Loss' : 'Gain'} of {fmt(Math.abs(change))}</b>)}
+          </p>
+        ))}
 
       {(kind === 'expense' || kind === 'income') && (
         <div>
@@ -203,7 +229,9 @@ export function EntryForm({ draft, onDone }: { draft: EntryDraft; onDone: () => 
         </div>
       )}
 
-      {accountPicker(kind === 'income' || (kind === 'lend' && direction === 'received') ? 'Into' : 'From', accounts, accountId, setAccount)}
+      {kind === 'gain'
+        ? accountPicker('Investment account', investments, investId, setAccount)
+        : accountPicker(kind === 'income' || (kind === 'lend' && direction === 'received') ? 'Into' : 'From', accounts, accountId, setAccount)}
       {kind === 'transfer' && accountPicker('To', toOptions, toId, setTo)}
 
       <div className="flex flex-wrap items-center gap-2">

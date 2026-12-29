@@ -1,5 +1,5 @@
 import type { Content, TableCell, TDocumentDefinitions } from 'pdfmake/interfaces'
-import { accountBalances, personBalances, type Entry, type MoneyData, buildEntries } from '@/lib/money'
+import { accountBalances, investmentReturns, personBalances, splitBalances, type Entry, type MoneyData, buildEntries } from '@/lib/money'
 import { formatPaise, localISO, todayISO } from '@/lib/utils'
 
 export interface ReportOptions {
@@ -164,6 +164,8 @@ export function buildReport(data: MoneyData, { end, months, budget }: ReportOpti
   const account = (e: Entry) => accountName.get(e.accountId!) ?? 'No account'
   const balances = accountBalances(data)
   const people = personBalances(data)
+  const invests = data.accounts.some(a => a.type === 'investment')
+  const returns = investmentReturns(entries, from, to)
   const owed = data.people.map(p => ({ name: p.name, value: people.get(p.id) ?? 0 })).filter(p => p.value !== 0).sort((a, b) => b.value - a.value)
 
   const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -230,9 +232,11 @@ export function buildReport(data: MoneyData, { end, months, budget }: ReportOpti
       bars('Spending by day of week', byWeekday),
       table('Biggest expenses', ['What', 'Date', 'Category', 'Your share'], biggest.map(e => [e.title, nice(e.date), category(e), money(e.mine)]), ['*', 70, 110, 80]),
       table('Habits that repeat', ['Note', 'Times', 'Total', 'Average'], repeats.map(r => [r.name, String(r.count), money(r.total), money(Math.round(r.total / r.count))]), ['*', 60, 90, 90], 'No note appears more than once in this period.'),
+      ...(invests ? [block('Investments', { text: `${returns < 0 ? 'Loss' : 'Gain'} recorded in this period: ${money(Math.abs(returns))}. Gains and losses are not counted as income or spending.` })] : []),
       table('Money you hold now', ['Account', 'Balance'], [
         ...active.map(a => [a.name, money(balances.get(a.id) ?? 0)]),
         [{ text: 'Total', bold: true }, { text: money(sum(active, a => balances.get(a.id) ?? 0)), bold: true, alignment: 'right' }],
+        ...(invests ? Object.entries(splitBalances(active, balances)).map(([key, value]) => [key === 'invested' ? 'Invested' : 'Spendable', money(value)]) : []),
       ], ['*', 120]),
       table('Money with people now', ['Person', 'Owes you', 'You owe'], owed.map(p => [p.name, p.value > 0 ? money(p.value) : '–', p.value < 0 ? money(-p.value) : '–']), ['*', 110, 110], 'Nobody owes anything right now.'),
     ],

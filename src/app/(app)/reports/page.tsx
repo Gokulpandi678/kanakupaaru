@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Loading, LoadError, Page, Panel } from '@/components/money/kit'
 import { CategoryBars, TrendChart } from '@/components/money/charts'
 import { ExportReport } from '@/components/money/export-report'
+import { InvestmentSummary } from '@/components/money/investment-summary'
 import { EntryRow, useCategoryEmoji } from '@/components/money/shared'
 import { monthSummary } from '@/lib/money'
 import { useFormat, useMoney } from '@/lib/use-money'
@@ -54,6 +55,7 @@ export default function ReportsPage() {
           <Panel key={label as string}><p className="text-xs font-semibold text-muted-foreground">{label}</p><p className={`tnum text-base font-extrabold break-words md:text-xl ${label === 'Spent' || label === 'Overspent' ? 'text-negative' : label === 'Income' ? 'text-positive' : 'text-info'}`}>{fmt(value as number)}</p></Panel>
         ))}
       </div>
+      <InvestmentSummary month={month} />
       {insights.length > 0 && <Panel title="What stands out"><ul className="space-y-1.5 text-sm">{insights.map(i => <li key={i}>{i}</li>)}</ul></Panel>}
       <div className="grid items-start gap-3 lg:grid-cols-2 2xl:grid-cols-3">
         <Panel title="Spending by category">

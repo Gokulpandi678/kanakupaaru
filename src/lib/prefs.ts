@@ -75,7 +75,7 @@ export const usePrefs = create<Prefs>()(
   ),
 )
 
-export type EntryKind = 'expense' | 'income' | 'transfer' | 'lend'
+export type EntryKind = 'expense' | 'income' | 'transfer' | 'lend' | 'gain'
 export interface EntryDraft {
   kind?: EntryKind
   amount?: string
@@ -86,7 +86,7 @@ export interface EntryDraft {
   personId?: number
   direction?: 'paid' | 'received' // for kind 'lend': I gave / I got
   // Set when changing a saved entry instead of adding one
-  edit?: { source: 'transaction' | 'transfer' | 'settlement'; id: number }
+  edit?: { source: 'transaction' | 'transfer' | 'settlement' | 'adjustment'; id: number }
   date?: string
   splitWith?: number[]
   splitMode?: 'equal' | 'exact'

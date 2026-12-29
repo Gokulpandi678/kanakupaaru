@@ -2,13 +2,13 @@
 import { useState } from 'react'
 import { Copy, Pencil, Search, Trash2 } from 'lucide-react'
 import { Btn, Chip, Empty, Loading, LoadError, Modal, Page, Panel } from '@/components/money/kit'
-import { EntryRow, EntryTable, useCategoryEmoji } from '@/components/money/shared'
+import { amountSign, EntryRow, EntryTable, useCategoryEmoji } from '@/components/money/shared'
 import { deleteEntry, editDraft, type Entry } from '@/lib/money'
 import { useQuickAdd } from '@/lib/prefs'
 import { useFormat, useMoney, useWrite } from '@/lib/use-money'
 import { monthISO, todayISO } from '@/lib/utils'
 
-const KINDS = [['all', 'All'], ['expense', 'Expenses'], ['income', 'Income'], ['transfer', 'Transfers'], ['settlement', 'Given & received']] as const
+const KINDS = [['all', 'All'], ['expense', 'Expenses'], ['income', 'Income'], ['transfer', 'Transfers'], ['settlement', 'Given & received'], ['gain', 'Gains & losses']] as const
 
 export default function ActivityPage() {
   const { entries, accounts, data, loading, error } = useMoney()
@@ -72,7 +72,7 @@ export default function ActivityPage() {
         <Panel className="hidden overflow-x-auto md:block">
           <EntryTable entries={list.slice(0, limit)} categories={byId} emoji={emoji} actions={e => (
             <>
-              {e.kind !== 'settlement' && <button type="button" aria-label={`Repeat ${e.title}`} title="Repeat" className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground" onClick={() => repeat(e)}><Copy className="size-4" /></button>}
+              {e.kind !== 'settlement' && e.kind !== 'gain' && <button type="button" aria-label={`Repeat ${e.title}`} title="Repeat" className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground" onClick={() => repeat(e)}><Copy className="size-4" /></button>}
               {editDraft(data, e) && <button type="button" aria-label={`Edit ${e.title}`} title="Edit" className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground" onClick={() => edit(e)}><Pencil className="size-4" /></button>}
               <button type="button" aria-label={`Delete ${e.title}`} title="Delete" className="rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => setRemoving(e)}><Trash2 className="size-4" /></button>
             </>
@@ -96,17 +96,17 @@ export default function ActivityPage() {
       {list.length > limit && <Btn variant="soft" className="w-full" onClick={() => setLimit(limit + 200)}>Show more</Btn>}
 
       <Modal open={selected !== null} onClose={() => setSelected(null)} title={selected?.title ?? ''}>
-        <p className="tnum mb-1 text-3xl font-extrabold">{fmt(selected?.amount ?? 0)}</p>
+        <p className="tnum mb-1 text-3xl font-extrabold">{selected?.kind === 'gain' && amountSign(selected)}{fmt(Math.abs(selected?.amount ?? 0))}</p>
         <p className="mb-4 text-sm text-muted-foreground">{selected && `${dayLabel(selected.date)} · ${selected.subtitle}`}</p>
         <div className="flex gap-2">
-          {selected?.kind !== 'settlement' && <Btn variant="soft" className="flex-1" onClick={() => { repeat(selected!); setSelected(null) }}><Copy />Repeat</Btn>}
+          {selected?.kind !== 'settlement' && selected?.kind !== 'gain' && <Btn variant="soft" className="flex-1" onClick={() => { repeat(selected!); setSelected(null) }}><Copy />Repeat</Btn>}
           {selected && editDraft(data, selected) && <Btn variant="soft" className="flex-1" onClick={() => { edit(selected); setSelected(null) }}><Pencil />Edit</Btn>}
           <Btn variant="danger" className="flex-1" onClick={() => { setRemoving(selected); setSelected(null) }}><Trash2 />Delete</Btn>
         </div>
       </Modal>
 
       <Modal open={removing !== null} onClose={() => setRemoving(null)} title="Delete entry?">
-        <p className="mb-4 text-sm text-muted-foreground"><b className="text-foreground">{removing?.title}</b> · {fmt(removing?.amount ?? 0)} will be removed for good, and balances will update.</p>
+        <p className="mb-4 text-sm text-muted-foreground"><b className="text-foreground">{removing?.title}</b> · {fmt(Math.abs(removing?.amount ?? 0))} will be removed for good, and balances will update.</p>
         <div className="flex gap-2">
           <Btn variant="soft" className="flex-1" onClick={() => setRemoving(null)}>Keep it</Btn>
           <Btn variant="danger" className="flex-1" disabled={remove.isPending} onClick={() => removing && remove.mutate(removing)}>{remove.isPending ? 'Deleting…' : 'Delete'}</Btn>
