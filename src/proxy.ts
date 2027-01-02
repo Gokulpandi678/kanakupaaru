@@ -1,6 +1,9 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
+// A group invite link. Remembered in a cookie so it survives signing up or signing in.
+const INVITE = /^\/join\/[a-f0-9]{64}$/
+
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
 
@@ -32,6 +35,22 @@ export async function proxy(request: NextRequest) {
 
   // The landing page is for visitors who are not signed in
   const isLanding = request.nextUrl.pathname === '/'
+
+  const path = request.nextUrl.pathname
+  if (!user && INVITE.test(path)) {
+    const redirect = NextResponse.redirect(new URL('/signup', request.url))
+    redirect.cookies.set('invite', path, { httpOnly: true, sameSite: 'lax', secure: request.nextUrl.protocol === 'https:', maxAge: 86400 })
+    return redirect
+  }
+
+  // Just signed in with an invite waiting: go back to it
+  const invite = request.cookies.get('invite')?.value
+  if (user && invite && INVITE.test(invite) && (path === '/dashboard' || isAuth || isLanding)) {
+    const redirect = NextResponse.redirect(new URL(invite, request.url))
+    supabaseResponse.cookies.getAll().forEach(cookie => redirect.cookies.set(cookie))
+    redirect.cookies.delete('invite')
+    return redirect
+  }
 
   if (!user && !isAuth && !isCallback && !isLanding) {
     return NextResponse.redirect(new URL('/login', request.url))

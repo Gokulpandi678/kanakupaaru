@@ -1,9 +1,9 @@
 'use client'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import Link from 'next/link'
 import { useTheme } from 'next-themes'
 import { ArrowDown, ArrowUp, Check, Download, LogOut, Tag } from 'lucide-react'
-import { useSignOut } from '@/components/money/app-shell'
+import { BAR_SLOTS, orderNav, useSignOut } from '@/components/money/app-shell'
 import { Btn, Page, Panel, Segmented, Confirm } from '@/components/money/kit'
 import { ExportReport } from '@/components/money/export-report'
 import { Switch } from '@/components/ui/switch'
@@ -15,7 +15,8 @@ import { parsePaise, todayISO } from '@/lib/utils'
 
 export default function SettingsPage() {
   const { theme, setTheme } = useTheme()
-  const { accent, style, monthlyBudget, widgets, hideAmounts, set } = usePrefs()
+  const { accent, style, monthlyBudget, widgets, hideAmounts, navOrder, set } = usePrefs()
+  const nav = orderNav(navOrder)
   const { entries, loading } = useMoney()
   const signOut = useSignOut()
   const [budget, setBudget] = useState<string | null>(null)
@@ -33,6 +34,12 @@ export default function SettingsPage() {
     const next = [...widgets]
     ;[next[i], next[i + by]] = [next[i + by], next[i]]
     set({ widgets: next })
+  }
+
+  function moveLink(i: number, by: number) {
+    const next = nav.map(n => n.href)
+    ;[next[i], next[i + by]] = [next[i + by], next[i]]
+    set({ navOrder: next })
   }
 
   function exportCsv() {
@@ -84,6 +91,23 @@ export default function SettingsPage() {
           <Btn type="submit" disabled={budget === null}>Save</Btn>
         </form>
         <p className="mt-2 text-xs text-muted-foreground">Leave empty to turn off. Synced to your account.</p>
+      </Panel>
+
+      <Panel title="Menu order" action={navOrder.length > 0 && <button type="button" onClick={() => set({ navOrder: [] })} className="text-xs font-semibold text-primary">Reset</button>}>
+        <p className="mb-1.5 text-xs text-muted-foreground">Sets the sidebar order. On phones the first {BAR_SLOTS} sit in the bottom bar and the rest are under More.</p>
+        <ul>
+          {nav.map(({ href, label, icon: Icon }, i) => (
+            <Fragment key={href}>
+              {i === BAR_SLOTS && <li className="my-1 border-t border-dashed pt-1 text-xs font-semibold text-muted-foreground md:hidden">Under More</li>}
+              <li className="flex items-center gap-2 py-0.5">
+                <Icon className="size-4.5 text-muted-foreground" />
+                <span className="flex-1 text-sm font-semibold">{label}</span>
+                <Btn variant="ghost" className="h-9 px-2" aria-label={`Move ${label} up in the menu`} disabled={i === 0} onClick={() => moveLink(i, -1)}><ArrowUp /></Btn>
+                <Btn variant="ghost" className="h-9 px-2" aria-label={`Move ${label} down in the menu`} disabled={i === nav.length - 1} onClick={() => moveLink(i, 1)}><ArrowDown /></Btn>
+              </li>
+            </Fragment>
+          ))}
+        </ul>
       </Panel>
 
       <Panel title="Home screen" className="scroll-mt-4">

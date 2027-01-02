@@ -2,6 +2,7 @@
 import Link from 'next/link'
 import { ArrowDownLeft, ArrowUpRight, ArrowLeftRight, ChevronRight, HandCoins, SlidersHorizontal, TrendingDown, TrendingUp, Wallet } from 'lucide-react'
 import { Btn, Empty, Loading, LoadError, Page, Panel, Avatar, Tile } from '@/components/money/kit'
+import { GroupsBanner } from '@/components/money/groups/home-banner'
 import { AccountIcon, EntryRow, EntryTable, useCategoryEmoji } from '@/components/money/shared'
 import { CategoryBars, DailyChart, TrendChart } from '@/components/money/charts'
 import { useReminders } from '@/lib/reminders'
@@ -137,10 +138,10 @@ export default function DashboardPage() {
           ? <Empty icon="✨" title="Add your first entry" hint="Tap the button, type an amount and save. That's it." action={<Btn onClick={() => open()}>Add entry</Btn>} />
           : <>
               <div className="divide-y md:hidden">
-                {entries.slice(0, 7).map(e => <EntryRow key={e.key} entry={e} emoji={emoji(byId.get(e.categoryId!))} onClick={e.kind === 'settlement' || e.kind === 'gain' ? undefined : () => repeat(e)} />)}
+                {entries.slice(0, 7).map(e => <EntryRow key={e.key} entry={e} emoji={emoji(byId.get(e.categoryId!))} onClick={e.kind === 'settlement' || e.kind === 'gain' || e.source === 'group' ? undefined : () => repeat(e)} />)}
               </div>
               <div className="hidden md:block">
-                <EntryTable entries={entries.slice(0, 25)} categories={byId} emoji={emoji} onPick={e => { if (e.kind !== 'settlement' && e.kind !== 'gain') repeat(e) }} />
+                <EntryTable entries={entries.slice(0, 25)} categories={byId} emoji={emoji} onPick={e => { if (e.kind !== 'settlement' && e.kind !== 'gain' && e.source !== 'group') repeat(e) }} />
               </div>
             </>}
       </Panel>
@@ -193,6 +194,8 @@ export default function DashboardPage() {
           </Link>
         ))}
       </div>
+
+      <GroupsBanner />
 
       <div className="grid grid-cols-4 gap-2 md:hidden">
         {actions.map(([kind, label, Icon, tone]) => (

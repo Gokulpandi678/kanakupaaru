@@ -36,6 +36,7 @@ interface Prefs {
   hideAmounts: boolean
   monthlyBudget: number // paise, 0 = not set
   widgets: { id: WidgetId; on: boolean }[]
+  navOrder: string[] // menu links in the user's order, by href. Empty = the default order
   emojis: Record<number, string> // category id -> emoji
   syncOwner: string | null // account the budget and emojis belong to
   lastAccountId: number | null
@@ -52,6 +53,7 @@ export const usePrefs = create<Prefs>()(
       hideAmounts: false,
       monthlyBudget: 0,
       widgets: (Object.keys(WIDGETS) as WidgetId[]).map(id => ({ id, on: true })),
+      navOrder: [],
       emojis: {},
       syncOwner: null,
       lastAccountId: null,
