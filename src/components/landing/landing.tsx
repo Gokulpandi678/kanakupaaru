@@ -2,7 +2,7 @@
 import { useLayoutEffect, useState } from 'react'
 import Link from 'next/link'
 import { useTheme } from 'next-themes'
-import { ArrowRight, BarChart3, Bell, EyeOff, FileDown, Moon, Plus, Smartphone, Sun, Target, Users, Wallet } from 'lucide-react'
+import { ArrowRight, BarChart3, Bell, FileDown, Moon, Plus, Smartphone, Sun, Target, Users, UsersRound, Wallet } from 'lucide-react'
 import { Logo } from '@/components/money/logo'
 import { STYLES } from '@/lib/prefs'
 import { cn } from '@/lib/utils'
@@ -12,6 +12,7 @@ import { Replica } from './replica'
 const PROBLEMS = [
   ['“Where did my salary go?”', 'Every expense lands in a category. Home shows where the month went, without a spreadsheet.'],
   ['“Who still owes me for that dinner?”', 'Split the bill as you add it. Each person has a running balance you can settle in a tap.'],
+  ['“Who paid what on the trip?”', 'Make a group and send a link. Everyone adds expenses and sees the same numbers, with who pays whom worked out.'],
   ['“I forgot the card bill again.”', 'Set a payment reminder, once or repeating. It shows up before the due date.'],
   ['“I only notice overspending at month end.”', 'Limits by week, month or any dates, with an alert at 50, 80, 90 or 100 percent.'],
   ['“My money is in four places.”', 'Bank, cash, wallet and card sit side by side. Transfers between them never count as spending.'],
@@ -20,18 +21,19 @@ const PROBLEMS = [
 const FEATURES = [
   { icon: Plus, title: 'Add in seconds', text: 'Press N, type an amount, save. Tap a past entry to repeat it.' },
   { icon: Users, title: 'Split and settle', text: 'Equal or exact shares. Lending and borrowing stay separate from spending.' },
+  { icon: UsersRound, title: 'Groups with friends', text: 'Invite by link. Split equally or by amount, then settle up with a confirmation.' },
   { icon: Wallet, title: 'Every account', text: 'Balances across bank, cash, wallets and cards, always up to date.' },
   { icon: Target, title: 'Budgets that guide', text: 'See what you can safely spend each day for the rest of the month.' },
   { icon: Bell, title: 'Reminders', text: 'Rent, EMI, friends who owe you. Weekly or monthly, with device alerts.' },
   { icon: BarChart3, title: 'Plain-language reports', text: 'Six-month trends and a short list of what stands out.' },
   { icon: FileDown, title: 'Take your data', text: 'Export every entry as CSV, or a PDF report with charts.' },
-  { icon: EyeOff, title: 'Privacy switch', text: 'Hide all amounts before someone looks over your shoulder.' },
   { icon: Smartphone, title: 'Install it', text: 'Add it to your phone’s home screen and it opens like an app.' },
 ]
 
 const FAQ = [
   ['Does it connect to my bank?', 'No. You enter what you spend, so there are no bank passwords to hand over.'],
-  ['Who can see my data?', 'Only you. The database lets a signed-in user read and change their own rows and nobody else’s.'],
+  ['Who can see my data?', 'Your accounts, budgets and personal entries are yours alone. In a group, its members see the shared expenses and payments, never your accounts or balances.'],
+  ['How do I split with friends?', 'Make a group, add their names and send the invite link. They sign in, pick their name and see the same expenses.'],
   ['Can I get my data out?', 'Yes. Export CSV from Settings, or download a PDF report for 1, 3, 6, 12 months or all time.'],
   ['Does it work on phone and laptop?', 'Yes. Sign in on both with the same account, using email or Google.'],
 ]
@@ -84,7 +86,7 @@ export function Landing() {
         <div className="py-16 text-center md:py-24">
           <p className="text-sm text-muted-foreground"><i>kanakku paaru</i> · “check the accounts”</p>
           <h1 className="mx-auto mt-4 max-w-3xl text-5xl font-extrabold tracking-tighter text-balance md:text-7xl">Know where every rupee goes.</h1>
-          <p className="mx-auto mt-5 max-w-xl text-lg text-muted-foreground text-balance">A quiet personal money tracker for expenses, budgets, split bills and reminders. No clutter, no bank passwords.</p>
+          <p className="mx-auto mt-5 max-w-xl text-lg text-muted-foreground text-balance">A quiet personal money tracker for expenses, budgets, bills split with friends and reminders. No clutter, no bank passwords.</p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link href="/signup" className={primary}>Start tracking <ArrowRight className="size-4" /></Link>
             <a href="#product" className={outline}>See it working</a>
@@ -123,7 +125,7 @@ export function Landing() {
           <Calculators />
         </Section>
 
-        <Section id="looks" eyebrow="Five looks" title="Minimal is how this page is dressed. Pick your own." hint="Choose one to restyle this whole page, dashboard included. Inside the app you set it in Settings.">
+        <Section id="looks" eyebrow="Five looks" title="Minimal is how this page is dressed. Pick your own." hint="Choose one to restyle this whole page, dashboard included. Inside the app you set it in Settings, where you can also reorder the menu.">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {STYLES.map(s => (
               <button key={s.id} type="button" data-ui="chip" aria-pressed={look === s.id} onClick={() => setLook(s.id)} className="rounded-xl border bg-card p-3 text-left text-card-foreground aria-pressed:border-primary aria-pressed:ring-1 aria-pressed:ring-primary">
