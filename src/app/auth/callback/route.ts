@@ -1,8 +1,8 @@
 import { createClient } from '@/lib/supabase/server'
-import { NextResponse } from 'next/server'
+import { redirect } from 'next/navigation'
 
 export async function GET(request: Request) {
-  const { searchParams, origin } = new URL(request.url)
+  const { searchParams } = new URL(request.url)
   const code = searchParams.get('code')
   // Only this one other destination is allowed, so the link cannot send people elsewhere
   const recovery = searchParams.get('next') === '/reset-password'
@@ -12,6 +12,7 @@ export async function GET(request: Request) {
     const { error } = await supabase.auth.exchangeCodeForSession(code)
     signedIn = !error
   }
-  if (recovery) return NextResponse.redirect(`${origin}${signedIn ? '/reset-password' : '/forgot-password?expired=1'}`)
-  return NextResponse.redirect(`${origin}/dashboard`)
+  // Paths only: behind a proxy such as Nginx, request.url holds the server's own address, not the site's
+  if (recovery) redirect(signedIn ? '/reset-password' : '/forgot-password?expired=1')
+  redirect('/dashboard')
 }
