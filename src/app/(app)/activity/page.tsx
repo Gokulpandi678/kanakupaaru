@@ -1,6 +1,7 @@
 'use client'
 import { useState } from 'react'
-import { Copy, Pencil, Search, Trash2 } from 'lucide-react'
+import Link from 'next/link'
+import { Copy, Pencil, Search, Trash2, UsersRound } from 'lucide-react'
 import { Btn, Chip, Empty, Loading, LoadError, Modal, Page, Panel } from '@/components/money/kit'
 import { amountSign, EntryRow, EntryTable, useCategoryEmoji } from '@/components/money/shared'
 import { deleteEntry, editDraft, type Entry } from '@/lib/money'
@@ -70,7 +71,9 @@ export default function ActivityPage() {
 
       {list.length > 0 && (
         <Panel className="hidden overflow-x-auto md:block">
-          <EntryTable entries={list.slice(0, limit)} categories={byId} emoji={emoji} actions={e => (
+          <EntryTable entries={list.slice(0, limit)} categories={byId} emoji={emoji} actions={e => e.source === 'group' ? (
+            <Link href={`/groups/${e.groupId}`} aria-label={`Open the group for ${e.title}`} title="Open group" className="inline-block rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"><UsersRound className="size-4" /></Link>
+          ) : (
             <>
               {e.kind !== 'settlement' && e.kind !== 'gain' && <button type="button" aria-label={`Repeat ${e.title}`} title="Repeat" className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground" onClick={() => repeat(e)}><Copy className="size-4" /></button>}
               {editDraft(data, e) && <button type="button" aria-label={`Edit ${e.title}`} title="Edit" className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground" onClick={() => edit(e)}><Pencil className="size-4" /></button>}
@@ -98,11 +101,13 @@ export default function ActivityPage() {
       <Modal open={selected !== null} onClose={() => setSelected(null)} title={selected?.title ?? ''}>
         <p className="tnum mb-1 text-3xl font-extrabold">{selected?.kind === 'gain' && amountSign(selected)}{fmt(Math.abs(selected?.amount ?? 0))}</p>
         <p className="mb-4 text-sm text-muted-foreground">{selected && `${dayLabel(selected.date)} · ${selected.subtitle}`}</p>
-        <div className="flex gap-2">
+        {selected?.source === 'group' ? (
+          <Link href={`/groups/${selected.groupId}`} className="block"><Btn className="w-full"><UsersRound />Open group to change</Btn></Link>
+        ) : <div className="flex gap-2">
           {selected?.kind !== 'settlement' && selected?.kind !== 'gain' && <Btn variant="soft" className="flex-1" onClick={() => { repeat(selected!); setSelected(null) }}><Copy />Repeat</Btn>}
           {selected && editDraft(data, selected) && <Btn variant="soft" className="flex-1" onClick={() => { edit(selected); setSelected(null) }}><Pencil />Edit</Btn>}
           <Btn variant="danger" className="flex-1" onClick={() => { setRemoving(selected); setSelected(null) }}><Trash2 />Delete</Btn>
-        </div>
+        </div>}
       </Modal>
 
       <Modal open={removing !== null} onClose={() => setRemoving(null)} title="Delete entry?">

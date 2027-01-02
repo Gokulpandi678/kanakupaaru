@@ -1,3 +1,4 @@
+import { fetchGroupMoves, type GroupMove } from '@/lib/group-money'
 import type { EntryDraft } from '@/lib/prefs'
 import { createClient } from '@/lib/supabase/client'
 import type { Account, Adjustment, Allocation, Category, Person, Settlement, Transaction, Transfer } from '@/lib/supabase/types'
@@ -12,6 +13,8 @@ export interface MoneyData {
   settlements: Settlement[]
   transfers: Transfer[]
   adjustments: Adjustment[]
+  /** Your side of shared group expenses and payments */
+  groupMoves: GroupMove[]
 }
 
 const TABLES = ['accounts', 'categories', 'people', 'transactions', 'allocations', 'settlements', 'transfers', 'adjustments'] as const
@@ -22,6 +25,7 @@ export async function fetchMoney(): Promise<MoneyData> {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) throw new Error('Please sign in again.')
 
+  const groupMoves = fetchGroupMoves(supabase, user.id)
   const rows = await Promise.all(TABLES.map(async table => {
     const all: unknown[] = []
     for (let from = 0; ; from += PAGE) {
@@ -33,7 +37,7 @@ export async function fetchMoney(): Promise<MoneyData> {
       if (data.length < PAGE) return all
     }
   }))
-  return Object.fromEntries(TABLES.map((t, i) => [t, rows[i]])) as unknown as MoneyData
+  return { ...Object.fromEntries(TABLES.map((t, i) => [t, rows[i]])), groupMoves: await groupMoves } as unknown as MoneyData
 }
 
 /** Balances now, or at the end of the day `upto`. */
@@ -45,6 +49,7 @@ export function accountBalances(d: MoneyData, upto?: string): Map<number, number
   by(d.transfers).forEach(t => { add(t.from_account_id, -t.amount); add(t.to_account_id, t.amount) })
   by(d.settlements).filter(s => s.kind === 'cash').forEach(s => add(s.account_id, s.direction === 'received' ? s.amount : -s.amount))
   by(d.adjustments).forEach(a => add(a.account_id, a.amount))
+  by(d.groupMoves).forEach(g => add(g.accountId, g.delta))
   return bal
 }
 
@@ -76,7 +81,9 @@ export function personBalances(d: MoneyData): Map<number, number> {
 export interface Entry {
   key: string
   id: number
-  source: 'transaction' | 'transfer' | 'settlement' | 'adjustment'
+  /** 'group' entries come from a shared group and are changed there, not here */
+  source: 'transaction' | 'transfer' | 'settlement' | 'adjustment' | 'group'
+  groupId?: number
   kind: 'expense' | 'income' | 'transfer' | 'settlement' | 'gain'
   date: string
   created: string
@@ -136,7 +143,19 @@ export function buildEntries(d: MoneyData): Entry[] {
     amount: a.amount, mine: 0, accountId: a.account_id, toAccountId: null, categoryId: null, note: a.note,
   }))
 
-  return [...txns, ...transfers, ...settlements, ...gains].sort((a, b) => b.date.localeCompare(a.date) || b.created.localeCompare(a.created))
+  const groups = d.groupMoves.map((g): Entry => {
+    const paid = g.type === 'expense' && !g.other
+    const via = g.accountId !== null ? account.get(g.accountId) : paid || g.type === 'payment' ? 'account not chosen' : undefined
+    return {
+      key: `${g.type === 'expense' ? 'ge' : 'gp'}${g.id}`, id: g.id, source: 'group', groupId: g.groupId,
+      kind: g.type === 'expense' ? 'expense' : 'settlement', date: g.date, created: g.created,
+      title: g.type === 'expense' ? g.note : g.delta < 0 ? `You paid ${g.other}` : `${g.other} paid you`,
+      subtitle: [g.group, g.type === 'expense' && g.other && `${g.other} paid`, category.get(g.categoryId!), via, g.pending && 'awaiting confirmation'].filter(Boolean).join(' · '),
+      amount: g.amount, mine: g.share, accountId: g.accountId, toAccountId: null, categoryId: g.categoryId, note: g.note,
+    }
+  })
+
+  return [...txns, ...transfers, ...settlements, ...gains, ...groups].sort((a, b) => b.date.localeCompare(a.date) || b.created.localeCompare(a.created))
 }
 
 export function monthSummary(entries: Entry[], month = monthISO()) {
@@ -199,6 +218,7 @@ function allocationRows(e: Extract<NewEntry, { kind: 'expense' | 'income' }>, us
 
 /** The saved entry as form values. Null when the form cannot hold it without losing data. */
 export function editDraft(d: MoneyData, e: Entry): EntryDraft | null {
+  if (e.source === 'group') return null
   const draft: EntryDraft = {
     edit: { source: e.source, id: e.id }, date: e.date, amount: String(e.amount / 100), note: e.note,
     accountId: e.accountId ?? undefined,
@@ -315,6 +335,7 @@ export async function createEntry(e: NewEntry): Promise<() => Promise<void>> {
 }
 
 export async function deleteEntry(source: Entry['source'], id: number) {
+  if (source === 'group') throw new Error('Change this inside its group.')
   const supabase = createClient()
   if (source === 'transaction') {
     check((await supabase.from('allocations').delete().eq('transaction_id', id)).error)
