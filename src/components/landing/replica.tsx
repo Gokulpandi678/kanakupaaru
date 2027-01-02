@@ -1,8 +1,9 @@
 'use client'
 import { useState } from 'react'
-import { ArrowUpRight, BarChart3, Bell, HandCoins, Home, List, RotateCcw, TrendingDown, TrendingUp, Users, Wallet } from 'lucide-react'
+import { ArrowUpRight, BarChart3, Bell, HandCoins, Home, List, RotateCcw, TrendingDown, TrendingUp, Users, UsersRound, Wallet } from 'lucide-react'
 import { CategoryBars, DailyChart, TrendChart } from '@/components/money/charts'
 import { Avatar, Btn, Chip, Panel } from '@/components/money/kit'
+import { Face, FaceStack } from '@/components/money/groups/bits'
 import { Logo } from '@/components/money/logo'
 import { EntryRow, EntryTable } from '@/components/money/shared'
 import type { Entry } from '@/lib/money'
@@ -52,10 +53,16 @@ const TREND = ([['Jan', 62, 41], ['Feb', 62, 38], ['Mar', 71, 52], ['Apr', 68, 3
 
 const PEOPLE = [['Arun Kumar', 224000], ['Priya Raman', 42000], ['Karthik S', -115000], ['Divya M', 0]] as const
 
+// A trip for three, each owing a third of ₹8,400
+const GROUP = [{ id: 0, display_name: 'You' }, { id: 1, display_name: 'Arun' }, { id: 2, display_name: 'Priya' }]
+const GROUP_EXPENSES = [[0, 'Hotel', 600000], [1, 'Dinner by the beach', 150000], [2, 'Airport cab', 90000]] as const
+const GROUP_DEBTS = [[2, 190000], [1, 130000]] as const
+
 const SCREENS = [
   { id: 'home', label: 'Home', icon: Home },
   { id: 'activity', label: 'Activity', icon: List },
   { id: 'people', label: 'People', icon: Users },
+  { id: 'groups', label: 'Groups', icon: UsersRound },
   { id: 'reminders', label: 'Reminders', icon: Bell },
   { id: 'reports', label: 'Reports', icon: BarChart3 },
 ] as const
@@ -153,6 +160,39 @@ export function Replica() {
           ))}
         </Panel>
       </>
+    ),
+    groups: (
+      <div className="mx-auto max-w-2xl space-y-3">
+        <div className="rounded-3xl bg-linear-to-br from-(--hero-from) to-(--hero-to) p-4 text-white">
+          <p className="text-sm text-white/80">🏖️ Goa trip · friends owe you</p>
+          <p className="tnum text-4xl font-extrabold tracking-tight">{formatPaise(320000)}</p>
+          <div className="mt-3 flex items-end justify-between gap-2">
+            <p className="text-xs text-white/75">Your share of spending <b className="tnum text-white">{formatPaise(280000)}</b></p>
+            <FaceStack people={GROUP} />
+          </div>
+        </div>
+        <Panel title="Expenses">
+          {GROUP_EXPENSES.map(([who, note, paise]) => (
+            <div key={note} className="flex items-center gap-2.5 border-b py-2 last:border-0">
+              <Face id={who} name={GROUP[who].display_name} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold">{note}</span>
+                <span className="block truncate text-xs text-muted-foreground">{GROUP[who].display_name} paid, split three ways</span>
+              </span>
+              <b className="tnum text-sm">{formatPaise(paise)}</b>
+            </div>
+          ))}
+        </Panel>
+        <Panel title="Who pays whom">
+          {GROUP_DEBTS.map(([from, paise]) => (
+            <div key={from} className="flex items-center gap-2 border-b py-2 last:border-0">
+              <Face id={from} name={GROUP[from].display_name} />
+              <span className="min-w-0 flex-1 text-sm">{GROUP[from].display_name} → You<b className="tnum block text-positive">{formatPaise(paise)}</b></span>
+              <span className="rounded-lg bg-accent px-2.5 py-1 text-xs font-semibold">I got it</span>
+            </div>
+          ))}
+        </Panel>
+      </div>
     ),
     reminders: (
       <div className="grid items-start gap-3 lg:grid-cols-2">
